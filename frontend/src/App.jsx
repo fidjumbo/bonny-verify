@@ -1,0 +1,52 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import AppLayout from "./components/AppLayout.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import LandingPage from "./pages/LandingPage.jsx";
+import AuthPage from "./pages/AuthPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
+import JobsPage from "./pages/JobsPage.jsx";
+import JobDetailPage from "./pages/JobDetailPage.jsx";
+import MyApplicationsPage from "./pages/MyApplicationsPage.jsx";
+import OpportunitiesPage from "./pages/OpportunitiesPage.jsx";
+import CreateOpportunityPage from "./pages/CreateOpportunityPage.jsx";
+import OpportunityDetailPage from "./pages/OpportunityDetailPage.jsx";
+import BooksPage from "./pages/BooksPage.jsx";
+import CreateBookPage from "./pages/CreateBookPage.jsx";
+import BookDetailPage from "./pages/BookDetailPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
+import SettingsPage from "./pages/SettingsPage.jsx";
+import NotificationsPage from "./pages/NotificationsPage.jsx";
+import ComplaintsPage from "./pages/ComplaintsPage.jsx";
+import SearchPage from "./pages/SearchPage.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
+
+export default function App() {
+  return (
+    <Routes>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<AuthPage mode="login" />} />
+      <Route path="/register" element={<AuthPage mode="register" />} />
+      <Route element={<ProtectedRoute />}>
+        <Route element={<AppLayout />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/jobs" element={<JobsPage />} />
+          <Route path="/jobs/:id" element={<JobDetailPage />} />
+          <Route path="/my-applications" element={<MyApplicationsPage />} />
+          <Route path="/opportunities" element={<OpportunitiesPage />} />
+          <Route path="/opportunities/create" element={<CreateOpportunityPage />} />
+          <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
+          <Route path="/books" element={<BooksPage />} />
+          <Route path="/books/create" element={<CreateBookPage />} />
+          <Route path="/books/:id" element={<BookDetailPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/complaints" element={<ComplaintsPage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
