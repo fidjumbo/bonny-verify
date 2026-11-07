@@ -11,7 +11,9 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
   let payload;
   try { payload = jwt.verify(token, env.JWT_ACCESS_SECRET); }
   catch { throw new HttpError(401, "Invalid or expired access token"); }
-  const user = await User.findById(payload.sub).select("_id email firstName surname role status indigeneStatus compound");
+  const user = await User.findById(payload.sub).select(
+  "_id email firstName surname role jobOfficePosition status indigeneStatus compound"
+);
   if (!user || user.status !== "active") throw new HttpError(401, "Account unavailable");
   req.user = user;
   next();
@@ -22,4 +24,28 @@ export function allowRoles(...roles) {
     if (!req.user || !roles.includes(req.user.role)) return next(new HttpError(403, "Insufficient permissions"));
     next();
   };
+}
+
+export function allowJobOfficeAccess(req, res, next) {
+  const isJobManager =
+    req.user?.role === "job_manager" &&
+    ["chairman", "sub_manager"].includes(req.user?.jobOfficePosition);
+
+  if (!isJobManager) {
+    return next(new HttpError(403, "Job Office access required"));
+  }
+
+  next();
+}
+
+export function allowJobOfficeChairman(req, res, next) {
+  const isChairman =
+    req.user?.role === "job_manager" &&
+    req.user?.jobOfficePosition === "chairman";
+
+  if (!isChairman) {
+    return next(new HttpError(403, "Chairman permission required"));
+  }
+
+  next();
 }

@@ -1,6 +1,6 @@
 
 import { Router } from "express";
-import { requireAuth, allowRoles } from "../middleware/auth.js";
+import { requireAuth, allowRoles, allowJobOfficeAccess } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import {
   listJobs,
@@ -12,7 +12,11 @@ import {
   updateJobApplicationStatus,
   listMyEmploymentRecords,
   listEmploymentRecords,
-  endEmploymentRecord
+  endEmploymentRecord,
+  listJobOfficeEmployedPeople,
+  listJobOfficeUnemployedPeople,
+  listJobOfficeApplications,
+  updateJobOfficeEmploymentStatus,
 } from "../controllers/jobController.js";
 
 export const jobRoutes = Router();
@@ -40,6 +44,34 @@ jobRoutes.patch(
   requireAuth,
   allowRoles("job_manager", "admin", "superadmin"),
   asyncHandler(updateJobApplicationStatus)
+);
+
+jobRoutes.get(
+  "/job-office/employed",
+  requireAuth,
+  allowJobOfficeAccess,
+  asyncHandler(listJobOfficeEmployedPeople)
+);
+
+jobRoutes.get(
+  "/job-office/unemployed",
+  requireAuth,
+  allowJobOfficeAccess,
+  asyncHandler(listJobOfficeUnemployedPeople)
+);
+
+jobRoutes.patch(
+  "/job-office/people/:userId/employment-status",
+  requireAuth,
+  allowJobOfficeAccess,
+  asyncHandler(updateJobOfficeEmploymentStatus)
+);
+
+jobRoutes.get(
+  "/job-office/applications",
+  requireAuth,
+  allowJobOfficeAccess,
+  asyncHandler(listJobOfficeApplications)
 );
 
 jobRoutes.get("/:id", asyncHandler(getJob));

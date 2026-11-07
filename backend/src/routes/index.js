@@ -9,6 +9,7 @@ import { bookRoutes } from "./bookRoutes.js";
 import { complaintRoutes } from "./complaintRoutes.js";
 import { notificationRoutes } from "./notificationRoutes.js";
 import { searchRoutes } from "./searchRoutes.js";
+import { jobOfficeManagerRoutes } from "./jobOfficeManagerRoutes.js";
 
 export const apiRoutes = Router();
 apiRoutes.get("/health", (req, res) => res.json({ status: "ok", service: "bonny-verify-api", time: new Date().toISOString() }));
@@ -19,6 +20,7 @@ apiRoutes.get("/ready", (req, res) => {
 apiRoutes.use("/auth", authRoutes);
 apiRoutes.use("/users", userRoutes);
 apiRoutes.use("/jobs", jobRoutes);
+apiRoutes.use("/job-office/managers", jobOfficeManagerRoutes);
 apiRoutes.use("/opportunities", opportunityRoutes);
 apiRoutes.use("/books", bookRoutes);
 apiRoutes.use("/complaints", complaintRoutes);

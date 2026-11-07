@@ -7,6 +7,8 @@ import { EmploymentRecord } from "../models/EmploymentRecord.js";
 import { Notification } from "../models/Notification.js";
 import { HttpError } from "../utils/httpError.js";
 import { getPagination, paginatedResponse } from "../utils/pagination.js";
+import { Lookup } from "../models/Lookup.js";
+import { User } from "../models/User.js";
 
 const MANAGER_ROLES = ["job_manager", "admin", "superadmin"];
 const APPLICATION_STATUSES = ["reviewing", "shortlisted", "contacted", "hired", "rejected"];
@@ -16,8 +18,7 @@ const createSchema = z.object({
   company: z.string().trim().min(2).max(160),
   description: z.string().trim().min(10).max(12000),
   location: z.string().trim().max(160).optional(),
-  department: z.string().regex(/^[a-f\d]{24}$/i).optional(),
-  requiredSkills: z.array(z.string().regex(/^[a-f\d]{24}$/i)).max(30).optional(),
+  jobTypes: z.array( z.string().regex(/^[a-f\d]{24}$/i)).min(1).max(30),
   indigeneOnly: z.boolean().optional().default(false),
   closingAt: z.coerce.date().optional()
 });
@@ -26,6 +27,16 @@ const updateApplicationSchema = z.object({
   status: z.enum(APPLICATION_STATUSES),
   managerNotes: z.string().trim().max(5000).optional()
 }).strict();
+
+const updateEmploymentStatusSchema = z
+  .object({
+    employmentStatus: z.enum([
+      "employed",
+      "self-employed",
+      "unemployed",
+    ]),
+  })
+  .strict();
 
 function requireValidId(id, label = "ID") {
   if (!mongoose.isValidObjectId(id)) {
@@ -46,7 +57,13 @@ export async function listJobs(req, res) {
   const { page, limit, skip } = getPagination(req.query);
   const filter = { status: "published" };
 
-  if (req.query.department) filter.department = req.query.department;
+  if (req.query.jobType) {
+  if (!mongoose.isValidObjectId(req.query.jobType)) {
+    throw new HttpError(400, "Invalid job type ID");
+  }
+
+  filter.jobTypes = req.query.jobType;
+}
   if (req.query.q) filter.$text = { $search: String(req.query.q).slice(0, 100) };
   if (req.query.indigeneOnly === "true") {
     filter["eligibility.indigeneOnly"] = true;
@@ -55,8 +72,7 @@ export async function listJobs(req, res) {
   const [data, total] = await Promise.all([
     Job.find(filter)
       .select("-__v")
-      .populate("department", "name")
-      .populate("requiredSkills", "name")
+      .populate("jobTypes", "name")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -74,8 +90,7 @@ export async function getJob(req, res) {
     _id: req.params.id,
     status: { $ne: "draft" }
   })
-    .populate("department", "name")
-    .populate("requiredSkills", "name")
+    .populate("jobTypes", "name")
     .lean();
 
   if (!job) throw new HttpError(404, "Job not found");
@@ -86,13 +101,26 @@ export async function getJob(req, res) {
 export async function createJob(req, res) {
   const input = createSchema.parse(req.body);
 
+  const uniqueJobTypes = [...new Set(input.jobTypes)];
+
+const validCount = await Lookup.countDocuments({
+  _id: { $in: uniqueJobTypes },
+  kind: "jobType",
+  active: true
+});
+
+if (validCount !== uniqueJobTypes.length) {
+  throw new HttpError(400, "Select valid job types from the available list");
+}
+
+input.jobTypes = uniqueJobTypes;
+
   const job = await Job.create({
     title: input.title,
     company: input.company,
     description: input.description,
     location: input.location,
-    department: input.department,
-    requiredSkills: input.requiredSkills,
+    jobTypes: [...new Set(input.jobTypes)],
     eligibility: { indigeneOnly: input.indigeneOnly },
     closingAt: input.closingAt,
     createdBy: req.user.id,
@@ -173,7 +201,7 @@ export async function listJobApplications(req, res) {
     JobApplication.find(filter)
       .populate(
         "applicant",
-        "firstName surname email phone indigeneStatus compound skills departments employmentProfile"
+        "firstName surname email phone indigeneStatus compound jobTypes employmentProfile"
       )
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -316,6 +344,173 @@ export async function listEmploymentRecords(req, res) {
       .limit(limit)
       .lean(),
     EmploymentRecord.countDocuments(filter)
+  ]);
+
+  res.json(paginatedResponse({ page, limit, total, data }));
+}
+
+const managerPeopleQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  indigeneStatus: z.enum([
+    "indigene",
+    "non_indigene",
+    "undisclosed",
+  ]).optional(),
+  compound: z.string().trim().max(100).optional(),
+  jobType: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+});
+
+async function listJobOfficePeople(req, res, employmentStatus) {
+  const query = managerPeopleQuerySchema.parse(req.query);
+  const { page, limit, skip } = getPagination(req.query);
+
+  const filter = {
+    employmentStatus,
+    role: "user",
+    deletedAt: null,
+  };
+
+  if (query.indigeneStatus) {
+    filter.indigeneStatus = query.indigeneStatus;
+  }
+
+  if (query.compound) {
+    filter.compound = query.compound;
+  }
+
+  if (query.jobType) {
+    filter.jobTypes = query.jobType;
+  }
+
+  if (query.q) {
+    const search = query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    filter.$or = [
+      { firstName: { $regex: search, $options: "i" } },
+      { surname: { $regex: search, $options: "i" } },
+      { email: { $regex: search, $options: "i" } },
+      { phone: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  const [data, total] = await Promise.all([
+    User.find(filter)
+      .select(
+        "firstName middleName surname email phone profilePictureUrl employmentStatus indigeneStatus compound jobTypes employmentProfile createdAt"
+      )
+      .populate("jobTypes", "name")
+      .sort({ surname: 1, firstName: 1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    User.countDocuments(filter),
+  ]);
+
+  res.json(paginatedResponse({ page, limit, total, data }));
+}
+
+export async function listJobOfficeEmployedPeople(req, res) {
+  return listJobOfficePeople(req, res, "employed");
+}
+
+export async function listJobOfficeUnemployedPeople(req, res) {
+  return listJobOfficePeople(req, res, "unemployed");
+}
+
+export async function updateJobOfficeEmploymentStatus(req, res) {
+  requireValidId(req.params.userId, "User ID");
+
+  const { employmentStatus } = updateEmploymentStatusSchema.parse(req.body);
+
+  const user = await User.findOneAndUpdate(
+    {
+      _id: req.params.userId,
+      role: "user",
+      deletedAt: null,
+    },
+    {
+      $set: { employmentStatus },
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  ).select(
+    "firstName middleName surname email phone employmentStatus indigeneStatus compound"
+  );
+
+  if (!user) {
+    throw new HttpError(404, "User not found");
+  }
+
+  res.json({
+    message: "Employment status updated successfully",
+    data: user,
+  });
+}
+
+const managerApplicationsQuerySchema = z.object({
+  status: z.enum([
+    "submitted",
+    "reviewing",
+    "shortlisted",
+    "contacted",
+    "hired",
+    "rejected",
+    "withdrawn",
+  ]).optional(),
+
+  jobId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+
+  q: z.string().trim().max(100).optional(),
+});
+
+export async function listJobOfficeApplications(req, res) {
+  const query = managerApplicationsQuerySchema.parse(req.query);
+  const { page, limit, skip } = getPagination(req.query);
+
+  const filter = {};
+
+  if (query.status) {
+    filter.status = query.status;
+  }
+
+  if (query.jobId) {
+    filter.job = query.jobId;
+  }
+
+  if (query.q) {
+    const search = query.q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    const matchingUsers = await User.find({
+      $or: [
+        { firstName: { $regex: search, $options: "i" } },
+        { surname: { $regex: search, $options: "i" } },
+        { email: { $regex: search, $options: "i" } },
+        { phone: { $regex: search, $options: "i" } },
+      ],
+    }).select("_id");
+
+    filter.applicant = {
+      $in: matchingUsers.map((user) => user._id),
+    };
+  }
+
+  const [data, total] = await Promise.all([
+    JobApplication.find(filter)
+      .populate(
+        "applicant",
+        "firstName middleName surname email phone profilePictureUrl indigeneStatus compound employmentStatus jobTypes employmentProfile"
+      )
+      .populate("job", "title company status closingAt")
+      .populate("reviewedBy", "firstName surname")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    JobApplication.countDocuments(filter),
   ]);
 
   res.json(paginatedResponse({ page, limit, total, data }));

@@ -16,7 +16,7 @@ A JavaScript-only Node.js/Express/MongoDB modular backend foundation for Bonny V
 - Basic cross-module search
 - Health/readiness endpoints
 - Validation, centralized errors, security headers, rate limiting, structured logs
-- Seed script for skills, departments and Bonny compounds
+- Seed script jobtypes and Bonny compounds
 - Initial automated API tests and a k6 load-test example
 
 ## Important status note

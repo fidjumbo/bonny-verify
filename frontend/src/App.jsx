@@ -19,6 +19,12 @@ import NotificationsPage from "./pages/NotificationsPage.jsx";
 import ComplaintsPage from "./pages/ComplaintsPage.jsx";
 import SearchPage from "./pages/SearchPage.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import VerifyEmailPage from "./pages/VerifyEmailPage.jsx";
+import EditProfilePage from "./pages/EditProfilePage.jsx";
+import ChairmanRoute from "./components/ChairmanRoute.jsx";
+import JobOfficeManagersPage from "./pages/JobOfficeManagersPage.jsx";
+import JobOfficeDashboard from "./pages/JobOfficeDashboard.jsx";
+
 
 export default function App() {
   return (
@@ -26,6 +32,7 @@ export default function App() {
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
@@ -39,11 +46,21 @@ export default function App() {
           <Route path="/books/create" element={<CreateBookPage />} />
           <Route path="/books/:id" element={<BookDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/profile/edit" element={<EditProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/complaints" element={<ComplaintsPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/admin" element={<AdminPage />} />
+           <Route element={<ChairmanRoute />}/>
+      <Route
+        path="/job-office/managers"
+        element={<JobOfficeManagersPage />}
+      />
+      <Route
+  path="/job-office"
+  element={<JobOfficeDashboard />}
+/>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

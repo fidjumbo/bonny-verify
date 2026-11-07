@@ -14,10 +14,11 @@ const compounds = [
   "Banigo",
   "Halliday",
   "Jackmay",
+  "Wilcox",
 ];
 
 
-const departments = [
+const jobTypes = [
   "Mechanical",
   "Electrical",
   "Instrument",
@@ -46,7 +47,7 @@ try {
 
   const records = [
   ...compounds.map((name) => ({ kind: "compound", name })),
-  ...departments.map((name) => ({ kind: "department", name })),
+  ...jobTypes.map((name) => ({ kind: "jobType", name })),
 ];
 
   for (const record of records) {

@@ -78,21 +78,21 @@ export default function LandingPage() {
 
       <main className="w-full min-w-0">
         {/* Hero */}
-        <section className="mx-auto grid w-full max-w-[1160px] min-w-0 grid-cols-1 items-center gap-[22px] px-[15px] pt-[35px] pb-[35px] min-[481px]:px-[18px] min-[601px]:gap-8 min-[601px]:pt-[50px] min-[601px]:pb-[60px] min-[801px]:min-h-[580px] min-[801px]:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] min-[801px]:gap-10 min-[801px]:px-6 min-[801px]:pt-[58px] min-[801px]:pb-[90px] min-[1101px]:gap-10">
+        <section className="mx-auto grid w-full max-w-[1160px] min-w-0 grid-cols-1 items-center gap-[22px] px-[15px] pt-[30px] pb-[30px] min-[481px]:px-[18px] min-[601px]:gap-8 min-[601px]:pt-[50px] min-[601px]:pb-[60px] min-[801px]:min-h-[580px] min-[801px]:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] min-[801px]:gap-10 min-[801px]:px-6 min-[801px]:pt-[58px] min-[801px]:pb-[90px] min-[1101px]:gap-10">
           {/* Hero text */}
           <div className="relative z-10 min-w-0 max-w-full">
-            <div className="mb-[18px] inline-flex max-w-full items-center gap-[7px] rounded-full border border-[#ffe0e0] bg-[#fff1f1] px-[11px] py-2 text-[10px] font-extrabold uppercase tracking-[0.13em] text-[#b91c1c] min-[601px]:mb-5">
+            <div className="mb-[20px] inline-flex max-w-full items-center gap-[8px] rounded-full border border-[#ffe0e0] bg-[#fff1f1] px-[13px] py-[10px] text-[11px] font-extrabold uppercase tracking-[0.13em] text-[#b91c1c] min-[601px]:mb-5 min-[601px]:gap-[7px] min-[601px]:px-[11px] min-[601px]:py-2 min-[601px]:text-[10px]">
               <Waves size={15} className="shrink-0" />
               <span>Made for Bonny Island</span>
             </div>
 
-            <h1 className="m-0 mb-[18px] max-w-full break-words font-['Manrope',sans-serif] text-[clamp(2.2rem,8vw,3rem)] font-extrabold leading-[1.1] tracking-[-0.065em] min-[361px]:text-[clamp(2.3rem,8vw,3rem)] min-[601px]:mb-5 min-[601px]:text-[clamp(2.7rem,5.1vw,4.25rem)] min-[601px]:leading-[1.06]">
+            <h1 className="m-0 mb-[20px] max-w-full break-words font-['Manrope',sans-serif] text-[clamp(2.45rem,9.5vw,3.25rem)] font-extrabold leading-[1.08] tracking-[-0.065em] min-[361px]:text-[clamp(2.5rem,9vw,3.2rem)] min-[601px]:mb-5 min-[601px]:text-[clamp(2.7rem,5.1vw,4.25rem)] min-[601px]:leading-[1.06]">
               One community.
               <br />
               <span className="text-[#b91c1c]">More possibilities.</span>
             </h1>
 
-            <p className="mb-[24px] max-w-[490px] break-words text-[14px] leading-[1.7] text-[#667085] min-[601px]:mb-[26px] min-[601px]:text-[16px] min-[601px]:leading-[1.8]">
+            <p className="mb-[28px] max-w-[490px] break-words text-[16px] leading-[1.8] text-[#667085] min-[601px]:mb-[26px] min-[601px]:text-[16px] min-[601px]:leading-[1.8]">
               A home for jobs, meaningful opportunities, and the language and
               history that make Bonny unique.
             </p>
@@ -101,7 +101,7 @@ export default function LandingPage() {
             <div className="flex min-w-0 max-w-full flex-col items-start gap-3 min-[601px]:flex-row min-[601px]:flex-wrap min-[601px]:items-center min-[601px]:gap-[11px]">
               <Link
                 to="/register"
-                className={`${buttonBase} ${primaryButton} min-h-[44px] w-fit px-[18px] py-[13px] text-[14px]`}
+                className={`${buttonBase} ${primaryButton} min-h-[50px] w-fit px-[20px] py-[14px] text-[15px] max-[600px]:min-h-[52px] max-[600px]:px-[20px] max-[600px]:text-[15px] min-[601px]:min-h-[44px] min-[601px]:px-[18px] min-[601px]:py-[13px] min-[601px]:text-[14px]`}
               >
                 <span className="min-w-0 break-words">
                   Create your account
@@ -112,13 +112,37 @@ export default function LandingPage() {
 
               <Link
                 to="/login"
-                className={`${buttonBase} ${outlineButton} min-h-[44px] w-fit px-[18px] py-[13px] text-[14px]`}
+                className={`${buttonBase} ${outlineButton} min-h-[50px] w-fit px-[20px] py-[14px] text-[15px] max-[600px]:min-h-[52px] max-[600px]:px-[20px] max-[600px]:text-[15px] min-[601px]:min-h-[44px] min-[601px]:px-[18px] min-[601px]:py-[13px] min-[601px]:text-[14px]`}
               >
                 <span className="min-w-0 break-words">
                   I already have an account
                 </span>
               </Link>
             </div>
+
+            {/* Mobile-only highlights: fills the space beneath the account buttons */}
+            <section className="mt-[30px] rounded-[20px] border border-[#d9efff] bg-[#eff8ff] p-[18px] min-[601px]:hidden">
+              <div className="mb-[16px]">
+                <p className="m-0 mb-[7px] text-[11px] font-extrabold uppercase tracking-[0.14em] text-[#b91c1c]">Bonny Island, connected</p>
+                <h2 className="m-0 mb-[8px] font-['Manrope',sans-serif] text-[21px] font-extrabold leading-[1.25] tracking-[-0.04em] text-[#182230]">Three ways to move forward.</h2>
+                <p className="m-0 text-[14px] leading-[1.7] text-[#536579]">Discover opportunities, connect with our community, and keep our heritage alive.</p>
+              </div>
+
+              <div className="space-y-[12px]">
+                <article className="flex items-center gap-[13px] rounded-[14px] border border-white/90 bg-white/90 p-[13px]">
+                  <span className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-[12px] bg-[#fff0f0] text-[#b91c1c]"><BriefcaseBusiness size={22} /></span>
+                  <span className="min-w-0"><strong className="block text-[15px] font-bold text-[#182230]">Find work</strong><span className="mt-[3px] block text-[13px] leading-[1.5] text-[#667085]">Discover jobs and follow your applications.</span></span>
+                </article>
+                <article className="flex items-center gap-[13px] rounded-[14px] border border-white/90 bg-white/90 p-[13px]">
+                  <span className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-[12px] bg-[#fff6e6] text-[#c3841b]"><CalendarDays size={22} /></span>
+                  <span className="min-w-0"><strong className="block text-[15px] font-bold text-[#182230]">Unlock opportunities</strong><span className="mt-[3px] block text-[13px] leading-[1.5] text-[#667085]">Explore scholarships, events, and community programmes.</span></span>
+                </article>
+                <article className="flex items-center gap-[13px] rounded-[14px] border border-white/90 bg-white/90 p-[13px]">
+                  <span className="grid h-[44px] w-[44px] shrink-0 place-items-center rounded-[12px] bg-[#eaf8f0] text-[#20865a]"><BookOpenText size={22} /></span>
+                  <span className="min-w-0"><strong className="block text-[15px] font-bold text-[#182230]">Keep our heritage alive</strong><span className="mt-[3px] block text-[13px] leading-[1.5] text-[#667085]">Learn and share Ibani language and history.</span></span>
+                </article>
+              </div>
+            </section>
 
             {/* Trust badge: larger screens only */}
             <div className="mt-[35px] hidden items-center gap-[11px] min-[601px]:flex">

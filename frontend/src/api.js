@@ -1,66 +1,171 @@
+
 import axios from "axios";
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1";
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1";
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 20_000,
+  withCredentials: true,
   headers: { "Content-Type": "application/json" }
 });
 
+// Attach the current access token to requests.
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem("bv_token");
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+
   return config;
 });
 
+// Prevent multiple simultaneous refresh requests.
+let refreshPromise = null;
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error.response?.status === 401) {
-      // Keep the user's current screen intact; AuthContext handles session restoration.
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (
+      error.response?.status !== 401 ||
+      !originalRequest ||
+      originalRequest._retry ||
+      originalRequest.url?.includes("/auth/refresh") ||
+      originalRequest.url?.includes("/auth/login") ||
+      originalRequest.url?.includes("/auth/register")
+    ) {
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+
+    originalRequest._retry = true;
+
+    try {
+      if (!refreshPromise) {
+        refreshPromise = axios
+          .post(
+            `${API_BASE_URL}/auth/refresh`,
+            {},
+            { withCredentials: true }
+          )
+          .then((response) => {
+            const newToken = response.data?.data?.accessToken;
+
+            if (!newToken) {
+              throw new Error("Access token missing from refresh response.");
+            }
+
+            localStorage.setItem("bv_token", newToken);
+            return newToken;
+          })
+          .finally(() => {
+            refreshPromise = null;
+          });
+      }
+
+      const newToken = await refreshPromise;
+
+      originalRequest.headers = originalRequest.headers || {};
+      originalRequest.headers.Authorization = `Bearer ${newToken}`;
+
+      return api(originalRequest);
+    } catch (refreshError) {
+      localStorage.removeItem("bv_token");
+      delete api.defaults.headers.common.Authorization;
+
+      return Promise.reject(refreshError);
+    }
   }
 );
 
 export function unwrapData(response) {
   const body = response?.data;
-  if (body && typeof body === "object" && "data" in body) return body.data;
+
+  if (body && typeof body === "object" && "data" in body) {
+    return body.data;
+  }
+
   return body;
 }
 
-export function getErrorMessage(error, fallback = "Something went wrong. Please try again.") {
-  return error?.response?.data?.message || error?.response?.data?.error || error?.message || fallback;
+export function getErrorMessage(
+  error,
+  fallback = "Something went wrong. Please try again."
+) {
+  const responseData = error?.response?.data;
+
+  return (
+    responseData?.message ||
+    responseData?.error?.message ||
+    (typeof responseData?.error === "string"
+      ? responseData.error
+      : null) ||
+    error?.message ||
+    fallback
+  );
 }
 
 export const authApi = {
   register: (payload) => api.post("/auth/register", payload),
   login: (payload) => api.post("/auth/login", payload),
-  me: () => api.get("/auth/me")
+  me: () => api.get("/auth/me"),
+  refresh: () => api.post("/auth/refresh"),
+  logout: () => api.post("/auth/logout"),
+  verifyEmail: (token) =>
+    api.get("/auth/verify-email", { params: { token } })
 };
 
 export const userApi = {
   lookups: () => api.get("/users/lookups"),
   profile: () => api.get("/users/me"),
-  updateProfile: (payload) => api.patch("/users/me", payload)
+  updateProfile: (payload) => api.patch("/users/me", payload),
+
+  uploadProfilePicture: (file) => {
+    const formData = new FormData();
+    formData.append("profilePicture", file);
+
+    return api.post("/users/me/profile-picture", formData, {
+      headers: {
+        "Content-Type": undefined
+      }
+    });
+  },
+
+  uploadCV: (file) => {
+  const formData = new FormData();
+  formData.append("cv", file);
+
+  return api.post("/users/me/cv", formData, {
+    headers: {
+      "Content-Type": undefined
+    }
+  });
+},
 };
 
 export const jobApi = {
   list: (params = {}) => api.get("/jobs", { params }),
   detail: (id) => api.get(`/jobs/${id}`),
-  apply: (id, payload = {}) => api.post(`/jobs/${id}/applications`, payload),
-  myApplications: (params = {}) => api.get("/jobs/applications/mine", { params }),
+  apply: (id, payload = {}) =>
+    api.post(`/jobs/${id}/applications`, payload),
+  myApplications: (params = {}) =>
+    api.get("/jobs/applications/mine", { params }),
   create: (payload) => api.post("/jobs", payload),
-  applications: (id, params = {}) => api.get(`/jobs/${id}/applications`, { params })
+  applications: (id, params = {}) =>
+    api.get(`/jobs/${id}/applications`, { params })
 };
 
 export const opportunityApi = {
   list: (params = {}) => api.get("/opportunities", { params }),
   detail: (id) => api.get(`/opportunities/${id}`),
   create: (payload) => api.post("/opportunities", payload),
-  apply: (id, payload = {}) => api.post(`/opportunities/${id}/applications`, payload),
-  myApplications: (params = {}) => api.get("/opportunities/applications/mine", { params })
+  apply: (id, payload = {}) =>
+    api.post(`/opportunities/${id}/applications`, payload),
+  myApplications: (params = {}) =>
+    api.get("/opportunities/applications/mine", { params })
 };
 
 export const bookApi = {
@@ -82,3 +187,33 @@ export const complaintApi = {
 export const searchApi = {
   search: (params = {}) => api.get("/search", { params })
 };
+
+export const jobOfficeManagerApi = {
+  listSubManagers: () =>
+    api.get("/job-office/managers/sub-managers"),
+
+  createSubManager: (payload) =>
+    api.post("/job-office/managers/sub-managers", payload),
+
+  deactivateSubManager: (id) =>
+    api.patch(`/job-office/managers/sub-managers/${id}/deactivate`),
+};
+
+
+export const jobOfficeApi = {
+  employedPeople: (params = {}) =>
+    api.get("/jobs/job-office/employed", { params }),
+
+  unemployedPeople: (params = {}) =>
+    api.get("/jobs/job-office/unemployed", { params }),
+
+  applications: (params = {}) =>
+    api.get("/jobs/job-office/applications", { params }),
+
+  updateEmploymentStatus: (userId, employmentStatus) =>
+  api.patch(
+    `/jobs/job-office/people/${userId}/employment-status`,
+    { employmentStatus }
+  ),
+};
+

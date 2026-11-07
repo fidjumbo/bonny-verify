@@ -1,43 +1,405 @@
 import jwt from "jsonwebtoken";
+import crypto from "node:crypto";
 import { z } from "zod";
 import { User } from "../models/User.js";
+import { Lookup } from "../models/Lookup.js";
 import { env } from "../config/env.js";
 import { HttpError } from "../utils/httpError.js";
+import { sendVerificationEmail } from "../services/emailService.js";
 
 const registerSchema = z.object({
   firstName: z.string().trim().min(1).max(80),
   middleName: z.string().trim().max(80).optional().default(""),
   surname: z.string().trim().min(1).max(80),
   email: z.string().trim().email().max(254),
-  phone: z.string().trim().max(30).optional().default(""),
+  dateOfBirth: z.coerce.date(),
+  employmentStatus: z.enum(["employed", "not_employed"]),
   password: z.string().min(10).max(128),
-  indigeneStatus: z.enum(["indigene", "non_indigene", "undisclosed"]).optional().default("undisclosed"),
+  indigeneStatus: z.enum([
+    "indigene",
+    "non_indigene",
+    "undisclosed"
+  ]).default("undisclosed"),
   compound: z.string().trim().max(100).optional()
 });
-const loginSchema = z.object({ email: z.string().trim().email(), password: z.string().min(1).max(128) });
+
+const loginSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(1).max(128)
+});
+
 function tokenFor(user) {
-  return jwt.sign({ sub: user.id, role: user.role }, env.JWT_ACCESS_SECRET, { expiresIn: env.JWT_ACCESS_EXPIRES_IN, issuer: "bonny-verify" });
+  return jwt.sign(
+    { sub: user.id, role: user.role },
+    env.JWT_ACCESS_SECRET,
+    {
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN,
+      issuer: "bonny-verify"
+    }
+  );
 }
+
 export async function register(req, res) {
   const input = registerSchema.parse(req.body);
-  if (input.indigeneStatus !== "indigene" && input.compound) throw new HttpError(400, "Only users identifying as indigenes can select a compound");
-  const exists = await User.exists({ email: input.email.toLowerCase(), deletedAt: null });
-  if (exists) throw new HttpError(409, "An account with this email already exists");
-  const passwordHash = await User.hashPassword(input.password);
-  const user = await User.create({
-    firstName: input.firstName, middleName: input.middleName, surname: input.surname,
-    email: input.email.toLowerCase(), phone: input.phone, passwordHash,
-    indigeneStatus: input.indigeneStatus, compound: input.indigeneStatus === "indigene" ? (input.compound || null) : null
+  const email = input.email.toLowerCase();
+
+  if (input.dateOfBirth >= new Date()) {
+    throw new HttpError(400, "Enter a valid date of birth.");
+  }
+
+  if (
+    input.indigeneStatus !== "indigene" &&
+    input.compound
+  ) {
+    throw new HttpError(
+      400,
+      "Only users identifying as indigenes can select a compound."
+    );
+  }
+
+  if (input.indigeneStatus === "indigene" && !input.compound) {
+    throw new HttpError(
+      400,
+      "Please select your family or compound."
+    );
+  }
+
+  if (input.compound) {
+    const validCompound = await Lookup.exists({
+      kind: "compound",
+      name: input.compound,
+      active: true
+    });
+
+    if (!validCompound) {
+      throw new HttpError(
+        400,
+        "Select a valid compound from the available list."
+      );
+    }
+  }
+
+  const exists = await User.exists({
+    email,
+    deletedAt: null
   });
-  res.status(201).json({ data: { user, accessToken: tokenFor(user), tokenType: "Bearer", expiresIn: env.JWT_ACCESS_EXPIRES_IN } });
+
+  if (exists) {
+    throw new HttpError(
+      409,
+      "An account with this email already exists."
+    );
+  }
+
+  const passwordHash = await User.hashPassword(input.password);
+
+  const verificationToken = crypto.randomBytes(32).toString("hex");
+  const verificationTokenHash = crypto
+    .createHash("sha256")
+    .update(verificationToken)
+    .digest("hex");
+
+  const user = await User.create({
+    firstName: input.firstName,
+    middleName: input.middleName,
+    surname: input.surname,
+    email,
+    dateOfBirth: input.dateOfBirth,
+    employmentStatus: input.employmentStatus,
+    passwordHash,
+    indigeneStatus: input.indigeneStatus,
+    compound:
+      input.indigeneStatus === "indigene"
+        ? input.compound
+        : null,
+    status: "pending",
+    emailVerifiedAt: null,
+    emailVerificationTokenHash: verificationTokenHash,
+    emailVerificationExpiresAt: new Date(Date.now() + 30 * 60 * 1000)
+  });
+
+  try {
+    await sendVerificationEmail({
+      email: user.email,
+      firstName: user.firstName,
+      token: verificationToken
+    });
+  } catch (error) {
+    // Remove the pending account so the user can retry registration.
+    await User.deleteOne({ _id: user._id });
+
+    console.error("Registration email failed:", error.message);
+
+    throw new HttpError(
+      502,
+      "We couldn't send your verification email. Please try again later."
+    );
+  }
+
+  res.status(201).json({
+    data: {
+      message: "Account created. Check your email to verify your address.",
+      email: user.email,
+      requiresVerification: true
+    }
+  });
 }
+
+
+export async function verifyEmail(req, res) {
+  const token = req.query.token;
+
+  if (typeof token !== "string" || !token) {
+    throw new HttpError(400, "The verification link is invalid.");
+  }
+
+  const tokenHash = crypto
+    .createHash("sha256")
+    .update(token)
+    .digest("hex");
+
+  const now = new Date();
+
+  // First, atomically verify the account using a valid, unused token.
+  // Atomic updating prevents simultaneous requests from consuming the
+  // same token inconsistently.
+  const user = await User.findOneAndUpdate(
+    {
+      emailVerificationTokenHash: tokenHash,
+      emailVerificationExpiresAt: { $gt: now },
+      emailVerifiedAt: null,
+      deletedAt: null
+    },
+    {
+      $set: {
+        emailVerifiedAt: now,
+        status: "active",
+        emailVerificationConsumedTokenHash: tokenHash
+      },
+      $unset: {
+        emailVerificationTokenHash: "",
+        emailVerificationExpiresAt: ""
+      }
+    },
+    {
+      new: true,
+      runValidators: true
+    }
+  );
+
+  if (user) {
+    return res.json({
+      data: {
+        message: "Your email has been verified. You can now sign in."
+      }
+    });
+  }
+
+  // If the token was already consumed successfully, return success
+  // instead of incorrectly reporting that the link is invalid.
+  const alreadyVerified = await User.findOne({
+    emailVerificationConsumedTokenHash: tokenHash,
+    emailVerifiedAt: { $ne: null },
+    deletedAt: null
+  }).select("+emailVerificationConsumedTokenHash");
+
+  if (alreadyVerified) {
+    return res.json({
+      data: {
+        message: "Your email has already been verified. You can sign in."
+      }
+    });
+  }
+
+  throw new HttpError(
+    400,
+    "This verification link is invalid or has expired. Please request a new one."
+  );
+}
+
 export async function login(req, res) {
   const input = loginSchema.parse(req.body);
-  const user = await User.findOne({ email: input.email.toLowerCase(), deletedAt: null }).select("+passwordHash");
-  if (!user || !(await user.comparePassword(input.password))) throw new HttpError(401, "Invalid email or password");
-  if (user.status !== "active") throw new HttpError(403, "Account is not active");
-  res.json({ data: { user, accessToken: tokenFor(user), tokenType: "Bearer", expiresIn: env.JWT_ACCESS_EXPIRES_IN } });
+
+  const user = await User.findOne({
+    email: input.email.toLowerCase(),
+    deletedAt: null
+  }).select("+passwordHash");
+
+  if (!user || !(await user.comparePassword(input.password))) {
+    throw new HttpError(401, "Invalid email or password.");
+  }
+
+  if (!user.emailVerifiedAt) {
+    throw new HttpError(
+      403,
+      "Please verify your email before signing in."
+    );
+  }
+
+  if (user.status !== "active") {
+    throw new HttpError(403, "Your account is not active.");
+  }
+
+  const refreshToken = createRefreshToken(user);
+
+  user.refreshTokenHash = hashRefreshToken(refreshToken);
+  await user.save();
+
+  setRefreshCookie(res, refreshToken);
+
+  const safeUser = user.toObject();
+  delete safeUser.passwordHash;
+  delete safeUser.refreshTokenHash;
+
+  res.json({
+    data: {
+      user: safeUser,
+      accessToken: tokenFor(user),
+      tokenType: "Bearer",
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN
+    }
+  });
 }
+
 export async function me(req, res) {
   res.json({ data: { user: req.user } });
+}
+
+function hashRefreshToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function refreshTokenExpiryMs() {
+  const value = env.JWT_REFRESH_EXPIRES_IN;
+  const match = /^(\d+)([smhd])$/.exec(value);
+
+  if (!match) {
+    throw new Error("Invalid JWT_REFRESH_EXPIRES_IN value.");
+  }
+
+  const amount = Number(match[1]);
+  const units = {
+    s: 1000,
+    m: 60 * 1000,
+    h: 60 * 60 * 1000,
+    d: 24 * 60 * 60 * 1000
+  };
+
+  return amount * units[match[2]];
+}
+
+function refreshCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/api/v1/auth",
+    maxAge: refreshTokenExpiryMs()
+  };
+}
+
+function setRefreshCookie(res, token) {
+  res.cookie("bv_refresh", token, refreshCookieOptions());
+}
+
+function createRefreshToken(user) {
+  return jwt.sign(
+    { sub: user.id, jti: crypto.randomUUID() },
+    env.JWT_REFRESH_SECRET,
+    {
+      expiresIn: env.JWT_REFRESH_EXPIRES_IN,
+      issuer: "bonny-verify"
+    }
+  );
+}
+
+
+export async function refreshToken(req, res) {
+  const oldToken = req.cookies?.bv_refresh;
+
+  if (!oldToken) {
+    throw new HttpError(401, "Refresh token missing. Please sign in again.");
+  }
+
+  let payload;
+
+  try {
+    payload = jwt.verify(oldToken, env.JWT_REFRESH_SECRET, {
+      issuer: "bonny-verify"
+    });
+  } catch {
+    throw new HttpError(401, "Refresh token is invalid or expired.");
+  }
+
+  const newRefreshToken = createRefreshToken({
+    id: payload.sub
+  });
+
+  const user = await User.findOneAndUpdate(
+    {
+      _id: payload.sub,
+      refreshTokenHash: hashRefreshToken(oldToken),
+      status: "active",
+      deletedAt: null,
+      emailVerifiedAt: { $ne: null }
+    },
+    {
+      $set: {
+        refreshTokenHash: hashRefreshToken(newRefreshToken)
+      }
+    },
+    {
+      new: true,
+      runValidators: true
+    }
+  );
+
+  if (!user) {
+    throw new HttpError(401, "Session expired. Please sign in again.");
+  }
+
+  setRefreshCookie(res, newRefreshToken);
+
+  res.json({
+    data: {
+      accessToken: tokenFor(user),
+      tokenType: "Bearer",
+      expiresIn: env.JWT_ACCESS_EXPIRES_IN
+    }
+  });
+}
+
+export async function logout(req, res) {
+  const oldToken = req.cookies?.bv_refresh;
+
+  if (oldToken) {
+    try {
+      const payload = jwt.verify(oldToken, env.JWT_REFRESH_SECRET, {
+        issuer: "bonny-verify"
+      });
+
+      await User.updateOne(
+        {
+          _id: payload.sub,
+          refreshTokenHash: hashRefreshToken(oldToken)
+        },
+        {
+          $unset: { refreshTokenHash: "" }
+        }
+      );
+    } catch {
+      // Clear the cookie even if the token is already invalid or expired.
+    }
+  }
+
+  res.clearCookie("bv_refresh", {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/api/v1/auth"
+  });
+
+  res.json({
+    data: { message: "Logged out successfully." }
+  });
 }
