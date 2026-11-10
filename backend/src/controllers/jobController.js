@@ -9,6 +9,7 @@ import { HttpError } from "../utils/httpError.js";
 import { getPagination, paginatedResponse } from "../utils/pagination.js";
 import { Lookup } from "../models/Lookup.js";
 import { User } from "../models/User.js";
+import { JobOfficeApplication } from "../models/JobOfficeApplication.js";
 
 const MANAGER_ROLES = ["job_manager", "admin", "superadmin"];
 const APPLICATION_STATUSES = ["reviewing", "shortlisted", "contacted", "hired", "rejected"];
@@ -37,6 +38,45 @@ const updateEmploymentStatusSchema = z
     ]),
   })
   .strict();
+
+ const createJobOfficeApplicationSchema = z.object({
+  jobTypes: z
+    .array(z.string().regex(/^[a-f\d]{24}$/i))
+    .min(1)
+    .max(30),
+
+  cvUrl: z.string().url().max(2048),
+
+  cvPath: z.string().max(2048).optional().default(""),
+}).strict();
+
+
+const managerApplicationsQuerySchema = z.object({
+  status: z.enum([
+    "submitted",
+    "reviewing",
+    "shortlisted",
+    "contacted",
+    "hired",
+    "rejected",
+    "withdrawn",
+  ]).optional(),
+
+  jobId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+
+  q: z.string().trim().max(100).optional(),
+});
+
+const managerPeopleQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  indigeneStatus: z.enum([
+    "indigene",
+    "non_indigene",
+    "undisclosed",
+  ]).optional(),
+  compound: z.string().trim().max(100).optional(),
+  jobType: z.string().regex(/^[a-f\d]{24}$/i).optional(),
+});
 
 function requireValidId(id, label = "ID") {
   if (!mongoose.isValidObjectId(id)) {
@@ -182,6 +222,44 @@ export async function applyToJob(req, res) {
   res.status(201).json({ data: application });
 }
 
+export async function createJobOfficeApplication(req, res) {
+  const input = createJobOfficeApplicationSchema.parse(req.body);
+
+  const uniqueJobTypes = [...new Set(input.jobTypes)];
+
+  const validCount = await Lookup.countDocuments({
+    _id: { $in: uniqueJobTypes },
+    kind: "jobType",
+    active: true,
+  });
+
+  if (validCount !== uniqueJobTypes.length) {
+    throw new HttpError(
+      400,
+      "Select valid job types from the available list"
+    );
+  }
+
+  const application = await JobOfficeApplication.create({
+    applicant: req.user.id,
+    jobTypes: uniqueJobTypes,
+    cvUrl: input.cvUrl,
+    cvPath: input.cvPath || "",
+  });
+
+  const populatedApplication = await JobOfficeApplication.findById(
+    application._id
+  )
+    .populate("applicant", "firstName surname email phone")
+    .populate("jobTypes", "name")
+    .lean();
+
+  res.status(201).json({
+    data: populatedApplication,
+    message: "Your application was submitted to the Job Office",
+  });
+}
+
 export async function listJobApplications(req, res) {
   requireValidId(req.params.id, "job ID");
 
@@ -200,9 +278,9 @@ export async function listJobApplications(req, res) {
   const [data, total] = await Promise.all([
     JobApplication.find(filter)
       .populate(
-        "applicant",
-        "firstName surname email phone indigeneStatus compound jobTypes employmentProfile"
-      )
+  "applicant",
+  "firstName middleName surname email phone profilePictureUrl indigeneStatus compound jobTypes employmentProfile"
+)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -349,17 +427,6 @@ export async function listEmploymentRecords(req, res) {
   res.json(paginatedResponse({ page, limit, total, data }));
 }
 
-const managerPeopleQuerySchema = z.object({
-  q: z.string().trim().max(100).optional(),
-  indigeneStatus: z.enum([
-    "indigene",
-    "non_indigene",
-    "undisclosed",
-  ]).optional(),
-  compound: z.string().trim().max(100).optional(),
-  jobType: z.string().regex(/^[a-f\d]{24}$/i).optional(),
-});
-
 async function listJobOfficePeople(req, res, employmentStatus) {
   const query = managerPeopleQuerySchema.parse(req.query);
   const { page, limit, skip } = getPagination(req.query);
@@ -450,22 +517,6 @@ export async function updateJobOfficeEmploymentStatus(req, res) {
   });
 }
 
-const managerApplicationsQuerySchema = z.object({
-  status: z.enum([
-    "submitted",
-    "reviewing",
-    "shortlisted",
-    "contacted",
-    "hired",
-    "rejected",
-    "withdrawn",
-  ]).optional(),
-
-  jobId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
-
-  q: z.string().trim().max(100).optional(),
-});
-
 export async function listJobOfficeApplications(req, res) {
   const query = managerApplicationsQuerySchema.parse(req.query);
   const { page, limit, skip } = getPagination(req.query);
@@ -474,10 +525,6 @@ export async function listJobOfficeApplications(req, res) {
 
   if (query.status) {
     filter.status = query.status;
-  }
-
-  if (query.jobId) {
-    filter.job = query.jobId;
   }
 
   if (query.q) {
@@ -498,22 +545,184 @@ export async function listJobOfficeApplications(req, res) {
   }
 
   const [data, total] = await Promise.all([
-    JobApplication.find(filter)
+    JobOfficeApplication.find(filter)
       .populate(
         "applicant",
         "firstName middleName surname email phone profilePictureUrl indigeneStatus compound employmentStatus jobTypes employmentProfile"
       )
-      .populate("job", "title company status closingAt")
+      .populate("jobTypes", "name")
       .populate("reviewedBy", "firstName surname")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean(),
 
-    JobApplication.countDocuments(filter),
+    JobOfficeApplication.countDocuments(filter),
   ]);
 
   res.json(paginatedResponse({ page, limit, total, data }));
+}
+
+export async function updateJobOfficeApplicationStatus(req, res) {
+  requireValidId(req.params.applicationId, "application ID");
+
+  const input = z
+    .object({
+      status: z.literal("hired"),
+    })
+    .strict()
+    .parse(req.body);
+
+  const application = await JobOfficeApplication.findById(
+    req.params.applicationId
+  );
+
+  if (!application) {
+    throw new HttpError(404, "Job Office application not found");
+  }
+
+  if (application.status === "hired") {
+    throw new HttpError(409, "This applicant has already been hired");
+  }
+
+  const applicant = await User.findOne({
+    _id: application.applicant,
+    role: "user",
+    deletedAt: null,
+  });
+
+  if (!applicant) {
+    throw new HttpError(404, "Applicant not found");
+  }
+
+  application.status = "hired";
+  application.reviewedBy = req.user.id;
+
+  await application.save();
+
+  if (applicant.employmentStatus === "unemployed") {
+    applicant.employmentStatus = "employed";
+    await applicant.save();
+  }
+
+  const updatedApplication = await JobOfficeApplication.findById(
+    application._id
+  )
+    .populate(
+      "applicant",
+      "firstName middleName surname email phone employmentStatus"
+    )
+    .populate("jobTypes", "name")
+    .populate("reviewedBy", "firstName surname")
+    .lean();
+
+  res.json({
+    data: updatedApplication,
+    message: "Applicant hired successfully",
+  });
+}
+
+export async function listMyJobOfficeApplications(req, res) {
+  const { page, limit, skip } = getPagination(req.query);
+
+  const filter = {
+    applicant: req.user.id,
+  };
+
+  const [data, total] = await Promise.all([
+    JobOfficeApplication.find(filter)
+      .select("-managerNotes -reviewedBy")
+      .populate("jobTypes", "name")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    JobOfficeApplication.countDocuments(filter),
+  ]);
+
+  res.json(paginatedResponse({ page, limit, total, data }));
+}
+
+export async function listManagerCreatedJobs(req, res) {
+  const { page, limit, skip } = getPagination(req.query);
+
+  const filter = {
+    createdBy: req.user.id,
+  };
+
+  const [data, total] = await Promise.all([
+    Job.find(filter)
+      .populate("jobTypes", "name")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    Job.countDocuments(filter),
+  ]);
+
+  res.json(paginatedResponse({ page, limit, total, data }));
+}
+
+export async function closeJob(req, res) {
+  requireValidId(req.params.id, "job ID");
+
+  const job = await Job.findById(req.params.id);
+
+  if (!job) {
+    throw new HttpError(404, "Job not found");
+  }
+
+  if (job.createdBy.toString() !== req.user.id) {
+    throw new HttpError(403, "You can only close jobs you created");
+  }
+
+  if (job.status === "closed") {
+    return res.json({
+      data: job,
+      message: "This job is already closed",
+    });
+  }
+
+  job.status = "closed";
+  await job.save();
+
+  res.json({
+    data: job,
+    message: "Job closed successfully",
+  });
+}
+
+export async function deleteJob(req, res) {
+  requireValidId(req.params.id, "job ID");
+
+  const job = await Job.findById(req.params.id);
+
+  if (!job) {
+    throw new HttpError(404, "Job not found");
+  }
+
+  if (job.createdBy.toString() !== req.user.id) {
+    throw new HttpError(403, "You can only delete jobs you created");
+  }
+
+  const applicationCount = await JobApplication.countDocuments({
+    job: job._id,
+  });
+
+  if (applicationCount > 0) {
+    throw new HttpError(
+      409,
+      "This job has applicants. Close it instead to preserve application history."
+    );
+  }
+
+  await job.deleteOne();
+
+  res.json({
+    message: "Job deleted successfully",
+  });
 }
 
 export async function endEmploymentRecord(req, res) {

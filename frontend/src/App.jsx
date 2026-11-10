@@ -24,6 +24,9 @@ import EditProfilePage from "./pages/EditProfilePage.jsx";
 import ChairmanRoute from "./components/ChairmanRoute.jsx";
 import JobOfficeManagersPage from "./pages/JobOfficeManagersPage.jsx";
 import JobOfficeDashboard from "./pages/JobOfficeDashboard.jsx";
+import JobApplicationPage from "./pages/JobApplicationPage.jsx";
+import NormalUserRoute from "./components/NormalUserRoute.jsx";
+import JobOfficeRoute from "./components/JobOfficeRoute.jsx";
 
 
 export default function App() {
@@ -36,9 +39,18 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/jobs" element={<JobsPage />} />
-          <Route path="/jobs/:id" element={<JobDetailPage />} />
-          <Route path="/my-applications" element={<MyApplicationsPage />} />
+          <Route element={<NormalUserRoute />}>
+  <Route path="/jobs" element={<JobsPage />} />
+  <Route path="/jobs/:id" element={<JobDetailPage />} />
+  <Route
+    path="/jobs/my-applications"
+    element={<MyApplicationsPage />}
+  />
+</Route>
+          <Route
+  path="/jobs/job-office/apply"
+  element={<JobApplicationPage />}
+/>
           <Route path="/opportunities" element={<OpportunitiesPage />} />
           <Route path="/opportunities/create" element={<CreateOpportunityPage />} />
           <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
@@ -46,21 +58,23 @@ export default function App() {
           <Route path="/books/create" element={<CreateBookPage />} />
           <Route path="/books/:id" element={<BookDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/profile/:id" element={<ProfilePage />} />
           <Route path="/profile/edit" element={<EditProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/complaints" element={<ComplaintsPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/admin" element={<AdminPage />} />
-           <Route element={<ChairmanRoute />}/>
-      <Route
-        path="/job-office/managers"
-        element={<JobOfficeManagersPage />}
-      />
-      <Route
-  path="/job-office"
-  element={<JobOfficeDashboard />}
-/>
+          <Route element={<JobOfficeRoute />}>
+  <Route path="/job-office" element={<JobOfficeDashboard />} />
+
+  <Route element={<ChairmanRoute />}>
+    <Route
+      path="/job-office/managers"
+      element={<JobOfficeManagersPage />}
+    />
+  </Route>
+</Route>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

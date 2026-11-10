@@ -121,6 +121,7 @@ export const authApi = {
 export const userApi = {
   lookups: () => api.get("/users/lookups"),
   profile: () => api.get("/users/me"),
+  profileById: (userId) => api.get(`/users/${userId}`),
   updateProfile: (payload) => api.patch("/users/me", payload),
 
   uploadProfilePicture: (file) => {
@@ -149,13 +150,37 @@ export const userApi = {
 export const jobApi = {
   list: (params = {}) => api.get("/jobs", { params }),
   detail: (id) => api.get(`/jobs/${id}`),
+
+  // Existing individual job application
   apply: (id, payload = {}) =>
     api.post(`/jobs/${id}/applications`, payload),
+
+  // New general Job Office application
+  createJobOfficeApplication: (payload = {}) =>
+    api.post("/jobs/job-office/applications", payload),
+
   myApplications: (params = {}) =>
     api.get("/jobs/applications/mine", { params }),
+
   create: (payload) => api.post("/jobs", payload),
+
   applications: (id, params = {}) =>
-    api.get(`/jobs/${id}/applications`, { params })
+    api.get(`/jobs/${id}/applications`, { params }),
+
+  myJobOfficeApplications: (params = {}) =>
+  api.get("/jobs/job-office/applications/mine", { params }),
+
+  // Jobs created by the logged-in manager
+myCreatedJobs: (params = {}) =>
+  api.get("/jobs/manager/created", { params }),
+
+// Delete a job
+deleteJob: (id) =>
+  api.delete(`/jobs/${id}`),
+
+// Close a job without deleting its application history
+closeJob: (id) =>
+  api.patch(`/jobs/${id}/close`),
 };
 
 export const opportunityApi = {
@@ -181,7 +206,8 @@ export const notificationApi = {
 
 export const complaintApi = {
   list: (params = {}) => api.get("/complaints", { params }),
-  create: (payload) => api.post("/complaints", payload)
+  create: (payload) => api.post("/complaints", payload),
+  mine: (params = {}) => api.get("/complaints/mine", { params }),
 };
 
 export const searchApi = {
@@ -199,7 +225,6 @@ export const jobOfficeManagerApi = {
     api.patch(`/job-office/managers/sub-managers/${id}/deactivate`),
 };
 
-
 export const jobOfficeApi = {
   employedPeople: (params = {}) =>
     api.get("/jobs/job-office/employed", { params }),
@@ -214,6 +239,12 @@ export const jobOfficeApi = {
   api.patch(
     `/jobs/job-office/people/${userId}/employment-status`,
     { employmentStatus }
+  ),
+
+  updateApplicationStatus: (applicationId, payload) =>
+  api.patch(
+    `/jobs/job-office/applications/${applicationId}/status`,
+    payload
   ),
 };
 

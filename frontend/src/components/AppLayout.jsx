@@ -72,7 +72,12 @@ export default function AppLayout() {
   function renderNavLinks() {
     return (
       <>
-        {links.map(({ to, label, icon: Icon }) => (
+         {links
+  .filter(
+    ({ to }) =>
+      to !== "/jobs" || user?.role !== "job_manager"
+  )
+  .map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}

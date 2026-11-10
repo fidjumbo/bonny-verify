@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   UserPlus,
   Users,
   UserRoundX,
   RefreshCw,
   ShieldCheck,
+   ArrowUpRight,
 } from "lucide-react";
 
 import {
@@ -43,6 +45,7 @@ function formatDate(value) {
 }
 
 export default function JobOfficeManagersPage() {
+  const navigate = useNavigate();
   const [managers, setManagers] = useState([]);
   const [form, setForm] = useState(initialForm);
   const [loading, setLoading] = useState(true);
@@ -159,15 +162,26 @@ export default function JobOfficeManagersPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadManagers}
-          disabled={loading}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-          Refresh
-        </button>
+       <div className="flex flex-wrap items-center gap-3">
+  <button
+    type="button"
+    onClick={() => navigate("/job-office")}
+    className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-700"
+  >
+    <ArrowUpRight size={17} />
+    Open Job Office
+  </button>
+
+  <button
+    type="button"
+    onClick={loadManagers}
+    disabled={loading}
+    className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+  >
+    <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
+    Refresh
+  </button>
+</div>
       </div>
 
       {/* Feedback */}

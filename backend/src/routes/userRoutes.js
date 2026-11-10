@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { updateMe, lookups, uploadMyProfilePicture, uploadMyCV, getMe } from "../controllers/userController.js";
+import { updateMe, lookups, uploadMyProfilePicture, uploadMyCV, getMe, getUserById } from "../controllers/userController.js";
 import { requireAuth } from "../middleware/auth.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { uploadProfilePicture } from "../middleware/uploadProfilePicture.js";
@@ -22,3 +22,5 @@ userRoutes.post(
   asyncHandler(uploadMyCV)
 );
 userRoutes.get("/me", requireAuth, asyncHandler(getMe));
+
+userRoutes.get("/:id", requireAuth, asyncHandler(getUserById));

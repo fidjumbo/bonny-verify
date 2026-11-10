@@ -17,6 +17,12 @@ import {
   listJobOfficeUnemployedPeople,
   listJobOfficeApplications,
   updateJobOfficeEmploymentStatus,
+   createJobOfficeApplication,
+   listMyJobOfficeApplications,
+    updateJobOfficeApplicationStatus,
+    listManagerCreatedJobs,
+deleteJob,
+closeJob,
 } from "../controllers/jobController.js";
 
 export const jobRoutes = Router();
@@ -46,6 +52,13 @@ jobRoutes.patch(
   asyncHandler(updateJobApplicationStatus)
 );
 
+jobRoutes.patch(
+  "/job-office/applications/:applicationId/status",
+  requireAuth,
+  allowJobOfficeAccess,
+  asyncHandler(updateJobOfficeApplicationStatus)
+);
+
 jobRoutes.get(
   "/job-office/employed",
   requireAuth,
@@ -67,11 +80,48 @@ jobRoutes.patch(
   asyncHandler(updateJobOfficeEmploymentStatus)
 );
 
+// Logged-in user's own Job Office application
+jobRoutes.get(
+  "/job-office/applications/mine",
+  requireAuth,
+  asyncHandler(listMyJobOfficeApplications)
+);
+
 jobRoutes.get(
   "/job-office/applications",
   requireAuth,
   allowJobOfficeAccess,
   asyncHandler(listJobOfficeApplications)
+);
+
+jobRoutes.post(
+  "/job-office/applications",
+  requireAuth,
+  asyncHandler(createJobOfficeApplication)
+);
+
+// Jobs created by the logged-in manager
+jobRoutes.get(
+  "/manager/created",
+  requireAuth,
+  allowRoles("job_manager", "admin", "superadmin"),
+  asyncHandler(listManagerCreatedJobs)
+);
+
+// Close a job and preserve its application history
+jobRoutes.patch(
+  "/:id/close",
+  requireAuth,
+  allowRoles("job_manager", "admin", "superadmin"),
+  asyncHandler(closeJob)
+);
+
+// Delete a job only when it is safe to do so
+jobRoutes.delete(
+  "/:id",
+  requireAuth,
+  allowRoles("job_manager", "admin", "superadmin"),
+  asyncHandler(deleteJob)
 );
 
 jobRoutes.get("/:id", asyncHandler(getJob));

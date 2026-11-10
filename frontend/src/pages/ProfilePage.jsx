@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   UserRound,
   Pencil,
@@ -191,12 +191,13 @@ function CvViewer({ cvUrl }) {
 }
 
 export default function ProfilePage() {
+  const { id } = useParams();
   const { user } = useAuth();
 
   const query = useQuery({
-    queryKey: ["profile"],
-    queryFn: () => userApi.profile(),
-  });
+  queryKey: ["profile", id || "me"],
+  queryFn: () => (id ? userApi.profileById(id) : userApi.profile()),
+});
 
   const response = unwrapData(query.data);
   const profile = response?.user || response || user;

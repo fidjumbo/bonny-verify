@@ -222,6 +222,23 @@ export async function getMe(req, res) {
   });
 }
 
+export async function getUserById(req, res) {
+  const user = await User.findById(req.params.id)
+    .select(
+      "firstName middleName surname fullName name profilePictureUrl profilePicture avatar bio indigeneStatus compound employmentStatus jobTypes"
+    )
+    .populate("jobTypes", "name")
+    .lean();
+
+  if (!user) {
+    throw new HttpError(404, "User not found.");
+  }
+
+  res.json({
+    data: { user }
+  });
+}
+
 export async function uploadMyCV(req, res) {
   if (!req.file) {
     throw new HttpError(400, "Please select your CV.");
