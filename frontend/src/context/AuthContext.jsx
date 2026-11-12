@@ -138,15 +138,17 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
-    try {
-      await authApi.logout();
-    } catch (error) {
-      console.error("Logout request failed:", error);
-    } finally {
-      localStorage.removeItem("bv_token");
-      setUser(null);
-    }
-  }, []);
+  // Clear local authentication immediately.
+  localStorage.removeItem("bv_token");
+  setUser(null);
+
+  try {
+    await authApi.logout();
+  } catch {
+    // The backend session may already be invalidated.
+    // Local logout should still succeed.
+  }
+}, []);
 
   const value = useMemo(() => ({
     user,

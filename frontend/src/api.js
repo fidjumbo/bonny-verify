@@ -1,4 +1,3 @@
-
 import axios from "axios";
 
 const API_BASE_URL =
@@ -8,7 +7,7 @@ export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 20_000,
   withCredentials: true,
-  headers: { "Content-Type": "application/json" }
+  headers: { "Content-Type": "application/json" },
 });
 
 // Attach the current access token to requests.
@@ -31,26 +30,23 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     if (
-      error.response?.status !== 401 ||
-      !originalRequest ||
-      originalRequest._retry ||
-      originalRequest.url?.includes("/auth/refresh") ||
-      originalRequest.url?.includes("/auth/login") ||
-      originalRequest.url?.includes("/auth/register")
-    ) {
-      return Promise.reject(error);
-    }
+  error.response?.status !== 401 ||
+  !originalRequest ||
+  originalRequest._retry ||
+  originalRequest.url?.includes("/auth/refresh") ||
+  originalRequest.url?.includes("/auth/login") ||
+  originalRequest.url?.includes("/auth/register") ||
+  !localStorage.getItem("bv_token")
+) {
+  return Promise.reject(error);
+}
 
     originalRequest._retry = true;
 
     try {
       if (!refreshPromise) {
         refreshPromise = axios
-          .post(
-            `${API_BASE_URL}/auth/refresh`,
-            {},
-            { withCredentials: true }
-          )
+          .post(`${API_BASE_URL}/auth/refresh`, {}, { withCredentials: true })
           .then((response) => {
             const newToken = response.data?.data?.accessToken;
 
@@ -78,7 +74,7 @@ api.interceptors.response.use(
 
       return Promise.reject(refreshError);
     }
-  }
+  },
 );
 
 export function unwrapData(response) {
@@ -93,16 +89,14 @@ export function unwrapData(response) {
 
 export function getErrorMessage(
   error,
-  fallback = "Something went wrong. Please try again."
+  fallback = "Something went wrong. Please try again.",
 ) {
   const responseData = error?.response?.data;
 
   return (
     responseData?.message ||
     responseData?.error?.message ||
-    (typeof responseData?.error === "string"
-      ? responseData.error
-      : null) ||
+    (typeof responseData?.error === "string" ? responseData.error : null) ||
     error?.message ||
     fallback
   );
@@ -114,8 +108,11 @@ export const authApi = {
   me: () => api.get("/auth/me"),
   refresh: () => api.post("/auth/refresh"),
   logout: () => api.post("/auth/logout"),
-  verifyEmail: (token) =>
-    api.get("/auth/verify-email", { params: { token } })
+  verifyEmail: (token) => api.get("/auth/verify-email", { params: { token } }),
+  forgotPassword: (payload) => api.post("/auth/forgot-password", payload),
+  resetPassword: (payload) => api.post("/auth/reset-password", payload),
+  changePassword: (payload) =>
+  api.patch("/auth/change-password", payload),
 };
 
 export const userApi = {
@@ -130,21 +127,21 @@ export const userApi = {
 
     return api.post("/users/me/profile-picture", formData, {
       headers: {
-        "Content-Type": undefined
-      }
+        "Content-Type": undefined,
+      },
     });
   },
 
   uploadCV: (file) => {
-  const formData = new FormData();
-  formData.append("cv", file);
+    const formData = new FormData();
+    formData.append("cv", file);
 
-  return api.post("/users/me/cv", formData, {
-    headers: {
-      "Content-Type": undefined
-    }
-  });
-},
+    return api.post("/users/me/cv", formData, {
+      headers: {
+        "Content-Type": undefined,
+      },
+    });
+  },
 };
 
 export const jobApi = {
@@ -152,8 +149,7 @@ export const jobApi = {
   detail: (id) => api.get(`/jobs/${id}`),
 
   // Existing individual job application
-  apply: (id, payload = {}) =>
-    api.post(`/jobs/${id}/applications`, payload),
+  apply: (id, payload = {}) => api.post(`/jobs/${id}/applications`, payload),
 
   // New general Job Office application
   createJobOfficeApplication: (payload = {}) =>
@@ -168,40 +164,60 @@ export const jobApi = {
     api.get(`/jobs/${id}/applications`, { params }),
 
   myJobOfficeApplications: (params = {}) =>
-  api.get("/jobs/job-office/applications/mine", { params }),
+    api.get("/jobs/job-office/applications/mine", { params }),
 
   // Jobs created by the logged-in manager
-myCreatedJobs: (params = {}) =>
-  api.get("/jobs/manager/created", { params }),
+  myCreatedJobs: (params = {}) => api.get("/jobs/manager/created", { params }),
 
-// Delete a job
-deleteJob: (id) =>
-  api.delete(`/jobs/${id}`),
+  // Delete a job
+  deleteJob: (id) => api.delete(`/jobs/${id}`),
 
-// Close a job without deleting its application history
-closeJob: (id) =>
-  api.patch(`/jobs/${id}/close`),
+  // Close a job without deleting its application history
+  closeJob: (id) => api.patch(`/jobs/${id}/close`),
 };
 
 export const opportunityApi = {
+  remove: (id) => api.delete(`/opportunities/${id}`),
+
   list: (params = {}) => api.get("/opportunities", { params }),
+
   detail: (id) => api.get(`/opportunities/${id}`),
+
   create: (payload) => api.post("/opportunities", payload),
-  apply: (id, payload = {}) =>
-    api.post(`/opportunities/${id}/applications`, payload),
+
+  
+apply: (id, payload = {}) =>
+  api.post(`/opportunities/${id}/applications`, payload, {
+    headers: {
+      "Content-Type": undefined,
+    },
+  }),
+
+
   myApplications: (params = {}) =>
-    api.get("/opportunities/applications/mine", { params })
+    api.get("/opportunities/applications/mine", { params }),
+
+  mine: (params = {}) =>
+    api.get("/opportunities/mine", { params }),
+
+  applications: (id, params = {}) =>
+    api.get(`/opportunities/${id}/applications`, { params }),
+
+  acceptApplicant: (applicationId) =>
+    api.patch(`/opportunities/applications/${applicationId}/status`, {
+      status: "accepted",
+    }),
 };
 
 export const bookApi = {
   list: (params = {}) => api.get("/books", { params }),
   detail: (id) => api.get(`/books/${id}`),
-  create: (payload) => api.post("/books", payload)
+  create: (payload) => api.post("/books", payload),
 };
 
 export const notificationApi = {
   list: (params = {}) => api.get("/notifications", { params }),
-  markRead: (id) => api.patch(`/notifications/${id}/read`)
+  markRead: (id) => api.patch(`/notifications/${id}/read`),
 };
 
 export const complaintApi = {
@@ -211,12 +227,11 @@ export const complaintApi = {
 };
 
 export const searchApi = {
-  search: (params = {}) => api.get("/search", { params })
+  search: (params = {}) => api.get("/search", { params }),
 };
 
 export const jobOfficeManagerApi = {
-  listSubManagers: () =>
-    api.get("/job-office/managers/sub-managers"),
+  listSubManagers: () => api.get("/job-office/managers/sub-managers"),
 
   createSubManager: (payload) =>
     api.post("/job-office/managers/sub-managers", payload),
@@ -236,15 +251,10 @@ export const jobOfficeApi = {
     api.get("/jobs/job-office/applications", { params }),
 
   updateEmploymentStatus: (userId, employmentStatus) =>
-  api.patch(
-    `/jobs/job-office/people/${userId}/employment-status`,
-    { employmentStatus }
-  ),
+    api.patch(`/jobs/job-office/people/${userId}/employment-status`, {
+      employmentStatus,
+    }),
 
   updateApplicationStatus: (applicationId, payload) =>
-  api.patch(
-    `/jobs/job-office/applications/${applicationId}/status`,
-    payload
-  ),
+    api.patch(`/jobs/job-office/applications/${applicationId}/status`, payload),
 };
-

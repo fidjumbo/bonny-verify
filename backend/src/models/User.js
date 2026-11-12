@@ -70,6 +70,20 @@ emailVerificationTokenHash: {
   default: undefined
 },
 
+
+passwordResetTokenHash: {
+  type: String,
+  select: false,
+  default: undefined
+},
+
+passwordResetExpiresAt: {
+  type: Date,
+  select: false,
+  default: undefined
+},
+
+
 emailVerificationExpiresAt: {
   type: Date,
   select: false,

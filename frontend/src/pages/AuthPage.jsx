@@ -19,7 +19,7 @@ function FormField({
   min,
   max,
   options,
-  minLength
+  minLength,
 }) {
   const sharedProps = {
     id: name,
@@ -28,8 +28,8 @@ function FormField({
     onChange,
     required,
     autoComplete,
-      minLength,
-    className: inputClass
+    minLength,
+    className: inputClass,
   };
 
   return (
@@ -77,6 +77,7 @@ export default function AuthPage({ mode = "login" }) {
   const { login, register, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const passwordResetSuccess = location.state?.passwordResetSuccess;
 
   const [form, setForm] = useState({
     firstName: "",
@@ -88,7 +89,7 @@ export default function AuthPage({ mode = "login" }) {
     password: "",
     confirmPassword: "",
     indigeneStatus: "",
-    compound: ""
+    compound: "",
   });
 
   const [lookups, setLookups] = useState({ compounds: [] });
@@ -111,7 +112,7 @@ export default function AuthPage({ mode = "login" }) {
 
         if (!cancelled) {
           setLookups({
-            compounds: data.compounds || data.lookups?.compounds || []
+            compounds: data.compounds || data.lookups?.compounds || [],
           });
         }
       } catch (err) {
@@ -119,8 +120,8 @@ export default function AuthPage({ mode = "login" }) {
           setError(
             getErrorMessage(
               err,
-              "We couldn't load the family and compound list. Please try again."
-            )
+              "We couldn't load the family and compound list. Please try again.",
+            ),
           );
         }
       } finally {
@@ -148,7 +149,7 @@ export default function AuthPage({ mode = "login" }) {
           ...current,
           indigeneStatus: value,
           surname: value === "indigene" ? current.surname : "",
-          compound: ""
+          compound: "",
         };
       }
 
@@ -175,7 +176,7 @@ export default function AuthPage({ mode = "login" }) {
         setError(
           form.indigeneStatus === "indigene"
             ? "Please select your compound as your surname."
-            : "Please enter your surname."
+            : "Please enter your surname.",
         );
         return;
       }
@@ -190,10 +191,7 @@ export default function AuthPage({ mode = "login" }) {
         return;
       }
 
-      if (
-        form.indigeneStatus === "indigene" &&
-        !form.compound
-      ) {
+      if (form.indigeneStatus === "indigene" && !form.compound) {
         setError("Please select your family or compound.");
         return;
       }
@@ -224,7 +222,7 @@ export default function AuthPage({ mode = "login" }) {
           indigeneStatus: form.indigeneStatus,
           ...(form.indigeneStatus === "indigene"
             ? { compound: form.compound }
-            : {})
+            : {}),
         };
 
         const result = await register(payload);
@@ -233,18 +231,18 @@ export default function AuthPage({ mode = "login" }) {
           setError(result.message || "Unable to create your account.");
         } else {
           setSuccess(
-            "Your account has been created. Check your email for the verification link before signing in."
+            "Your account has been created. Check your email for the verification link before signing in.",
           );
         }
       } else {
         const result = await login({
           email: form.email.trim().toLowerCase(),
-          password: form.password
+          password: form.password,
         });
 
         if (result.ok) {
           navigate(location.state?.from || "/dashboard", {
-            replace: true
+            replace: true,
           });
         } else {
           setError(result.message || "Unable to sign in.");
@@ -254,10 +252,8 @@ export default function AuthPage({ mode = "login" }) {
       setError(
         getErrorMessage(
           err,
-          isRegister
-            ? "Unable to create your account."
-            : "Unable to sign in."
-        )
+          isRegister ? "Unable to create your account." : "Unable to sign in.",
+        ),
       );
     } finally {
       setLoading(false);
@@ -265,11 +261,7 @@ export default function AuthPage({ mode = "login" }) {
   }
 
   const compounds = (lookups.compounds || [])
-    .map((item) =>
-      typeof item === "string"
-        ? item
-        : item.name
-    )
+    .map((item) => (typeof item === "string" ? item : item.name))
     .filter(Boolean);
 
   const today = new Date().toISOString().split("T")[0];
@@ -352,9 +344,7 @@ export default function AuthPage({ mode = "login" }) {
               </p>
 
               <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
-                {isRegister
-                  ? "Create your account"
-                  : "Sign in to your account"}
+                {isRegister ? "Create your account" : "Sign in to your account"}
               </h2>
 
               <p className="mt-3 text-sm leading-6 text-slate-500">
@@ -363,6 +353,15 @@ export default function AuthPage({ mode = "login" }) {
                   : "Enter your email and password to continue."}
               </p>
             </div>
+
+            {passwordResetSuccess && !isRegister && (
+              <div
+                role="status"
+                className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm leading-6 text-green-800"
+              >
+                {passwordResetSuccess}
+              </div>
+            )}
 
             {error && (
               <div
@@ -387,7 +386,8 @@ export default function AuthPage({ mode = "login" }) {
                     className="font-semibold underline underline-offset-2"
                   >
                     sign in here
-                  </Link>.
+                  </Link>
+                  .
                 </p>
               </div>
             )}
@@ -405,8 +405,8 @@ export default function AuthPage({ mode = "login" }) {
                         { value: "indigene", label: "Yes, I am an indigene" },
                         {
                           value: "non_indigene",
-                          label: "No, I am not an indigene"
-                        }
+                          label: "No, I am not an indigene",
+                        },
                       ]}
                       required
                     />
@@ -468,11 +468,10 @@ export default function AuthPage({ mode = "login" }) {
                       onChange={update}
                       options={[
                         { value: "employed", label: "Employed" },
-                        { value: "not_employed", label: "Not employed" }
+                        { value: "not_employed", label: "Not employed" },
                       ]}
                       required
                     />
-
 
                     {isRegister && lookupsLoading && (
                       <p className="text-xs text-slate-500">
@@ -522,6 +521,17 @@ export default function AuthPage({ mode = "login" }) {
                   required
                 />
 
+                {!isRegister && (
+                  <div className="flex justify-end">
+                    <Link
+                      to="/forgot-password"
+                      className="text-sm font-semibold text-red-700 transition hover:text-red-800"
+                    >
+                      Forgot password?
+                    </Link>
+                  </div>
+                )}
+
                 {isRegister && (
                   <FormField
                     label="Confirm password"
@@ -557,9 +567,7 @@ export default function AuthPage({ mode = "login" }) {
             )}
 
             <p className="mt-7 text-center text-sm text-slate-600">
-              {isRegister
-                ? "Already have an account?"
-                : "New to Bonny Verify?"}{" "}
+              {isRegister ? "Already have an account?" : "New to Bonny Verify?"}{" "}
               <Link
                 to={isRegister ? "/login" : "/register"}
                 className="font-semibold text-red-700 hover:text-red-800"

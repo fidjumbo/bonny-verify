@@ -27,7 +27,8 @@ import JobOfficeDashboard from "./pages/JobOfficeDashboard.jsx";
 import JobApplicationPage from "./pages/JobApplicationPage.jsx";
 import NormalUserRoute from "./components/NormalUserRoute.jsx";
 import JobOfficeRoute from "./components/JobOfficeRoute.jsx";
-
+import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
+import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
 
 export default function App() {
   return (
@@ -36,24 +37,32 @@ export default function App() {
       <Route path="/login" element={<AuthPage mode="login" />} />
       <Route path="/register" element={<AuthPage mode="register" />} />
       <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route element={<NormalUserRoute />}>
-  <Route path="/jobs" element={<JobsPage />} />
-  <Route path="/jobs/:id" element={<JobDetailPage />} />
-  <Route
-    path="/jobs/my-applications"
-    element={<MyApplicationsPage />}
-  />
-</Route>
+            <Route path="/jobs" element={<JobsPage />} />
+            <Route path="/jobs/:id" element={<JobDetailPage />} />
+            <Route
+              path="/jobs/my-applications"
+              element={<MyApplicationsPage />}
+            />
+          </Route>
           <Route
-  path="/jobs/job-office/apply"
-  element={<JobApplicationPage />}
-/>
+            path="/jobs/job-office/apply"
+            element={<JobApplicationPage />}
+          />
           <Route path="/opportunities" element={<OpportunitiesPage />} />
-          <Route path="/opportunities/create" element={<CreateOpportunityPage />} />
-          <Route path="/opportunities/:id" element={<OpportunityDetailPage />} />
+          <Route
+            path="/opportunities/create"
+            element={<CreateOpportunityPage />}
+          />
+          <Route
+            path="/opportunities/:id"
+            element={<OpportunityDetailPage />}
+          />
           <Route path="/books" element={<BooksPage />} />
           <Route path="/books/create" element={<CreateBookPage />} />
           <Route path="/books/:id" element={<BookDetailPage />} />
@@ -66,15 +75,15 @@ export default function App() {
           <Route path="/search" element={<SearchPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route element={<JobOfficeRoute />}>
-  <Route path="/job-office" element={<JobOfficeDashboard />} />
+            <Route path="/job-office" element={<JobOfficeDashboard />} />
 
-  <Route element={<ChairmanRoute />}>
-    <Route
-      path="/job-office/managers"
-      element={<JobOfficeManagersPage />}
-    />
-  </Route>
-</Route>
+            <Route element={<ChairmanRoute />}>
+              <Route
+                path="/job-office/managers"
+                element={<JobOfficeManagersPage />}
+              />
+            </Route>
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

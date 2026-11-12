@@ -6,6 +6,8 @@ import { Lookup } from "../models/Lookup.js";
 import { env } from "../config/env.js";
 import { HttpError } from "../utils/httpError.js";
 import { sendVerificationEmail } from "../services/emailService.js";
+import { sendPasswordResetEmail } from "../services/emailService.js";
+
 
 const registerSchema = z.object({
   firstName: z.string().trim().min(1).max(80),
@@ -401,5 +403,163 @@ export async function logout(req, res) {
 
   res.json({
     data: { message: "Logged out successfully." }
+  });
+}
+
+
+const forgotPasswordSchema = z.object({
+  email: z.string().trim().email().max(254)
+});
+
+const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  password: z.string().min(10).max(128)
+});
+
+export async function forgotPassword(req, res) {
+  const input = forgotPasswordSchema.parse(req.body);
+  const email = input.email.toLowerCase();
+
+  const user = await User.findOne({
+    email,
+    deletedAt: null,
+    status: "active",
+    emailVerifiedAt: { $ne: null }
+  });
+
+  // Always return the same response to avoid revealing account existence.
+  const message =
+    "If an active account exists with that email, a password reset link has been sent.";
+
+  if (!user) {
+    return res.json({ data: { message } });
+  }
+
+  const token = crypto.randomBytes(32).toString("hex");
+
+  const tokenHash = crypto
+    .createHash("sha256")
+    .update(token)
+    .digest("hex");
+
+  user.passwordResetTokenHash = tokenHash;
+  user.passwordResetExpiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+  await user.save();
+
+  try {
+    await sendPasswordResetEmail({
+      email: user.email,
+      firstName: user.firstName,
+      token
+    });
+  } catch (error) {
+    // Remove the reset token if email delivery fails.
+    user.passwordResetTokenHash = undefined;
+    user.passwordResetExpiresAt = undefined;
+    await user.save();
+
+    console.error("Password reset email failed:", error.message);
+
+    throw new HttpError(
+      502,
+      "We couldn't send the password reset email. Please try again later."
+    );
+  }
+
+  res.json({ data: { message } });
+}
+
+export async function resetPassword(req, res) {
+  const input = resetPasswordSchema.parse(req.body);
+
+  const tokenHash = crypto
+    .createHash("sha256")
+    .update(input.token)
+    .digest("hex");
+
+  const user = await User.findOne({
+    passwordResetTokenHash: tokenHash,
+    passwordResetExpiresAt: { $gt: new Date() },
+    deletedAt: null,
+    status: "active",
+    emailVerifiedAt: { $ne: null }
+  }).select("+passwordResetTokenHash +passwordResetExpiresAt");
+
+  if (!user) {
+    throw new HttpError(
+      400,
+      "This password reset link is invalid or has expired. Please request another one."
+    );
+  }
+
+  user.passwordHash = await User.hashPassword(input.password);
+
+  // Invalidate the reset link and log the user out of existing sessions.
+  user.passwordResetTokenHash = undefined;
+  user.passwordResetExpiresAt = undefined;
+  user.refreshTokenHash = undefined;
+
+  await user.save();
+
+  res.json({
+    data: {
+      message: "Your password has been reset successfully. You can now sign in."
+    }
+  });
+}
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1).max(128),
+  newPassword: z.string().min(10).max(128),
+});
+
+export async function changePassword(req, res) {
+  const input = changePasswordSchema.parse(req.body);
+
+  const user = await User.findOne({
+    _id: req.user.id,
+    status: "active",
+    deletedAt: null,
+    emailVerifiedAt: { $ne: null },
+  }).select("+passwordHash");
+
+  if (!user) {
+    throw new HttpError(404, "Account not found.");
+  }
+
+  const isCurrentPasswordValid = await user.comparePassword(
+    input.currentPassword
+  );
+
+  if (!isCurrentPasswordValid) {
+    throw new HttpError(400, "Your current password is incorrect.");
+  }
+
+  if (input.currentPassword === input.newPassword) {
+    throw new HttpError(
+      400,
+      "Your new password must be different from your current password."
+    );
+  }
+
+  user.passwordHash = await User.hashPassword(input.newPassword);
+
+  // Invalidate the current refresh session.
+  user.refreshTokenHash = undefined;
+
+  await user.save();
+
+  res.clearCookie("bv_refresh", {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/api/v1/auth",
+  });
+
+  res.json({
+    data: {
+      message: "Password changed successfully. Please sign in again.",
+    },
   });
 }
