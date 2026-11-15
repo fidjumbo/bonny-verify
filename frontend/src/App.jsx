@@ -29,6 +29,13 @@ import NormalUserRoute from "./components/NormalUserRoute.jsx";
 import JobOfficeRoute from "./components/JobOfficeRoute.jsx";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage.jsx";
 import ResetPasswordPage from "./pages/ResetPasswordPage.jsx";
+import SupportPage from "./pages/SupportPage.jsx";
+import AdminSupportPage from "./pages/AdminSupportPage.jsx";
+import AdminUsersPage from "./pages/AdminUsersPage.jsx";
+import AdminChairmanPage from "./pages/AdminChairmanPage.jsx";
+import PlatformAdminRoute from "./components/PlatformAdminRoute.jsx";
+import MyBooksPage from "./pages/MyBooksPage.jsx";
+import AdminBookReviewPage from "./pages/AdminBookReviewPage.jsx";
 
 export default function App() {
   return (
@@ -65,15 +72,26 @@ export default function App() {
           />
           <Route path="/books" element={<BooksPage />} />
           <Route path="/books/create" element={<CreateBookPage />} />
+          <Route path="/books/mine" element={<MyBooksPage />} />
           <Route path="/books/:id" element={<BookDetailPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/profile/:id" element={<ProfilePage />} />
           <Route path="/profile/edit" element={<EditProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/support" element={<SupportPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/complaints" element={<ComplaintsPage />} />
           <Route path="/search" element={<SearchPage />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route element={<PlatformAdminRoute />}>
+            <Route path="/admin" element={<AdminPage />} />
+            <Route path="/admin/support" element={<AdminSupportPage />} />
+            <Route path="/admin/users" element={<AdminUsersPage />} />
+            <Route path="/admin/chairman" element={<AdminChairmanPage />} />
+            <Route
+  path="/admin/books/review"
+  element={<AdminBookReviewPage />}
+/>
+          </Route>
           <Route element={<JobOfficeRoute />}>
             <Route path="/job-office" element={<JobOfficeDashboard />} />
 

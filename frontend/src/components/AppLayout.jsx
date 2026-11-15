@@ -38,6 +38,9 @@ export default function AppLayout() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const { user, logout } = useAuth();
+  const isPlatformAdmin =
+  ["admin", "superadmin"].includes(user?.role) &&
+  user?.email?.trim().toLowerCase() === "fidatemie@gmail.com";
   const navigate = useNavigate();
 
   const displayName =
@@ -113,7 +116,7 @@ export default function AppLayout() {
           </NavLink>
         ))}
 
-        {["admin", "superadmin", "job_manager"].includes(user?.role) && (
+        {isPlatformAdmin && (
           <NavLink
             to="/admin"
             onClick={closeMenu}

@@ -23,6 +23,7 @@ import {
 } from "../api.js";
 import Loading from "../components/Loading.jsx";
 import Notice from "../components/Notice.jsx";
+import Avatar from "../components/Avatar.jsx";
 
 const inputClass =
   "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-red-400 focus:ring-2 focus:ring-red-50";
@@ -200,10 +201,6 @@ export default function OpportunityDetailPage() {
 
   const applicant = selectedApplicant?.applicant;
 
-  const applicantName = applicant
-    ? `${applicant.firstName || ""} ${applicant.surname || ""}`.trim()
-    : "Applicant";
-
   return (
     <div className="w-full space-y-6 pb-8">
 
@@ -362,27 +359,19 @@ export default function OpportunityDetailPage() {
                       key={application._id}
                       className="flex items-center gap-3 p-4 sm:p-5"
                     >
-                      {person?.profilePictureUrl ? (
-                        <img
-                          src={person.profilePictureUrl}
-                          alt=""
-                          className="h-12 w-12 shrink-0 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-                          <UserRound size={22} />
-                        </div>
-                      )}
+                     
+                     <div className="min-w-0 flex-1">
+  <Avatar
+    user={person}
+    size="md"
+    className="min-w-0"
+  />
 
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-sm font-semibold text-slate-900">
-                          {name}
-                        </h3>
-                        <p className="mt-1 text-xs text-slate-500">
-                          Applied{" "}
-                          {new Date(application.createdAt).toLocaleDateString()}
-                        </p>
-                      </div>
+  <p className="mt-1 text-xs text-slate-500">
+    Applied{" "}
+    {new Date(application.createdAt).toLocaleDateString()}
+  </p>
+</div>
 
                       {application.status === "accepted" && (
                         <span className="hidden items-center gap-1 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:inline-flex">
@@ -636,31 +625,23 @@ export default function OpportunityDetailPage() {
               </button>
             </div>
 
-            <div className="mt-6 flex items-center gap-4">
-              {applicant?.profilePictureUrl ? (
-                <img
-                  src={applicant.profilePictureUrl}
-                  alt=""
-                  className="h-14 w-14 rounded-full object-cover"
-                />
-              ) : (
-                <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100">
-                  <UserRound size={25} />
-                </div>
-              )}
+<div className="mt-6 flex items-center gap-4">
+  <div className="min-w-0 flex-1">
+    <Avatar
+      user={applicant}
+      size="lg"
+      className="mb-3"
+    />
 
-              <div>
-                <h3 className="font-bold text-slate-900">
-                  {applicantName}
-                </h3>
-                <p className="text-sm text-slate-500">
-                  {applicant?.email || ""}
-                </p>
-                <p className="text-sm text-slate-500">
-                  {applicant?.phone || ""}
-                </p>
-              </div>
-            </div>
+    <p className="text-sm text-slate-500">
+      {applicant?.email || ""}
+    </p>
+
+    <p className="text-sm text-slate-500">
+      {applicant?.phone || ""}
+    </p>
+  </div>
+</div>
 
             <div className="mt-6 space-y-4">
               <h3 className="font-semibold text-slate-900">

@@ -8,7 +8,9 @@ import {
   EyeOff,
   CheckCircle2,
   LockKeyhole,
+   MessageCircle, ChevronRight,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { authApi } from "../api.js";
 import PageHeader from "../components/PageHeader.jsx";
@@ -314,6 +316,37 @@ export default function SettingsPage() {
           </form>
         </div>
       </section>
+
+
+{/* Help and support */}
+<section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+  <Link
+    to="/support"
+    className="flex flex-col gap-4 p-5 transition hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between sm:p-6"
+  >
+    <div className="flex items-start gap-4">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+        <MessageCircle size={22} />
+      </div>
+
+      <div>
+        <h3 className="text-base font-semibold text-slate-900">
+          Help & Support
+        </h3>
+
+        <p className="mt-1 text-sm leading-6 text-slate-500">
+          Contact Bonny Verify Admin, report problems and receive assistance.
+        </p>
+      </div>
+    </div>
+
+    <ChevronRight
+      size={20}
+      className="hidden shrink-0 text-slate-400 sm:block"
+    />
+  </Link>
+</section>
+
 
       {/* Sign out */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

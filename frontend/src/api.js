@@ -30,16 +30,16 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     if (
-  error.response?.status !== 401 ||
-  !originalRequest ||
-  originalRequest._retry ||
-  originalRequest.url?.includes("/auth/refresh") ||
-  originalRequest.url?.includes("/auth/login") ||
-  originalRequest.url?.includes("/auth/register") ||
-  !localStorage.getItem("bv_token")
-) {
-  return Promise.reject(error);
-}
+      error.response?.status !== 401 ||
+      !originalRequest ||
+      originalRequest._retry ||
+      originalRequest.url?.includes("/auth/refresh") ||
+      originalRequest.url?.includes("/auth/login") ||
+      originalRequest.url?.includes("/auth/register") ||
+      !localStorage.getItem("bv_token")
+    ) {
+      return Promise.reject(error);
+    }
 
     originalRequest._retry = true;
 
@@ -111,8 +111,7 @@ export const authApi = {
   verifyEmail: (token) => api.get("/auth/verify-email", { params: { token } }),
   forgotPassword: (payload) => api.post("/auth/forgot-password", payload),
   resetPassword: (payload) => api.post("/auth/reset-password", payload),
-  changePassword: (payload) =>
-  api.patch("/auth/change-password", payload),
+  changePassword: (payload) => api.patch("/auth/change-password", payload),
 };
 
 export const userApi = {
@@ -185,20 +184,17 @@ export const opportunityApi = {
 
   create: (payload) => api.post("/opportunities", payload),
 
-  
-apply: (id, payload = {}) =>
-  api.post(`/opportunities/${id}/applications`, payload, {
-    headers: {
-      "Content-Type": undefined,
-    },
-  }),
-
+  apply: (id, payload = {}) =>
+    api.post(`/opportunities/${id}/applications`, payload, {
+      headers: {
+        "Content-Type": undefined,
+      },
+    }),
 
   myApplications: (params = {}) =>
     api.get("/opportunities/applications/mine", { params }),
 
-  mine: (params = {}) =>
-    api.get("/opportunities/mine", { params }),
+  mine: (params = {}) => api.get("/opportunities/mine", { params }),
 
   applications: (id, params = {}) =>
     api.get(`/opportunities/${id}/applications`, { params }),
@@ -213,6 +209,15 @@ export const bookApi = {
   list: (params = {}) => api.get("/books", { params }),
   detail: (id) => api.get(`/books/${id}`),
   create: (payload) => api.post("/books", payload),
+  myBooks: (params = {}) => api.get("/books/mine", { params }),
+  update: (id, payload) => api.patch(`/books/${id}`, payload),
+  remove: (id) => api.delete(`/books/${id}`),
+  submit: (id) => api.post(`/books/${id}/submit`),
+  adminPending: (params = {}) =>
+    api.get("/books/admin/pending", { params }),
+  approve: (id) => api.post(`/books/${id}/approve`),
+  reject: (id, reason) =>
+    api.post(`/books/${id}/reject`, { reason }),
 };
 
 export const notificationApi = {
@@ -257,4 +262,26 @@ export const jobOfficeApi = {
 
   updateApplicationStatus: (applicationId, payload) =>
     api.patch(`/jobs/job-office/applications/${applicationId}/status`, payload),
+};
+
+export const supportApi = {
+  create: (payload) => api.post("/support", payload),
+
+  mine: () => api.get("/support/mine"),
+
+  detail: (id) => api.get(`/support/${id}`),
+
+  reply: (id, message) => api.post(`/support/${id}/reply`, { message }),
+
+  adminList: (params = {}) => api.get("/support/admin/all", { params }),
+
+  resolve: (id) => api.patch(`/support/admin/${id}/resolve`),
+};
+
+export const adminApi = {
+  users: (params = {}) => api.get("/admin/users", { params }),
+
+  chairman: () => api.get("/admin/chairman"),
+
+  updateChairman: (payload) => api.patch("/admin/chairman", payload),
 };
