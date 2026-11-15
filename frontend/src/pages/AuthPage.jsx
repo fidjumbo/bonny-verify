@@ -76,7 +76,7 @@ export default function AuthPage({ mode = "login" }) {
               requiresVerification={requiresVerification}
             />
 
-            {!success && (
+            {(!isRegister || !success) && (
               <AuthForm
                 form={form}
                 update={update}

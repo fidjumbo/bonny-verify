@@ -1,5 +1,11 @@
-import { useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import {
   Menu,
   X,
@@ -23,7 +29,7 @@ const links = [
   { to: "/jobs", label: "Jobs", icon: BriefcaseBusiness },
   { to: "/opportunities", label: "Opportunities", icon: CalendarDays },
   { to: "/books", label: "Ibani & History", icon: BookOpenText },
-  { to: "/notifications", label: "Notifications", icon: Bell },
+  // { to: "/notifications", label: "Notifications", icon: Bell },
   {
     to: "/complaints",
     label: "Workplace complaints",
@@ -37,10 +43,18 @@ export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.pathname !== "/search") {
+      setSearchQuery("");
+    }
+  }, [location.pathname]);
+
   const { user, logout } = useAuth();
   const isPlatformAdmin =
-  ["admin", "superadmin"].includes(user?.role) &&
-  user?.email?.trim().toLowerCase() === "fidatemie@gmail.com";
+    ["admin", "superadmin"].includes(user?.role) &&
+    user?.email?.trim().toLowerCase() === "fidatemie@gmail.com";
   const navigate = useNavigate();
 
   const displayName =
@@ -75,46 +89,43 @@ export default function AppLayout() {
   function renderNavLinks() {
     return (
       <>
-         {links
-  .filter(
-    ({ to }) =>
-      to !== "/jobs" || user?.role !== "job_manager"
-  )
-  .map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === "/dashboard"}
-            onClick={closeMenu}
-            className={({ isActive }) =>
-              [
-                "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5",
-                "text-sm font-medium transition-colors duration-150",
-                isActive
-                  ? "bg-red-50 text-red-700"
-                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-              ].join(" ")
-            }
-          >
-            {({ isActive }) => (
-              <>
-                <Icon
-                  size={19}
-                  strokeWidth={isActive ? 2.2 : 1.8}
-                  className={
-                    isActive
-                      ? "shrink-0 text-red-600"
-                      : "shrink-0 text-slate-400 group-hover:text-slate-600"
-                  }
-                />
-                <span className="min-w-0 flex-1">{label}</span>
-                {isActive && (
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-600" />
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
+        {links
+          .filter(({ to }) => to !== "/jobs" || user?.role !== "job_manager")
+          .map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/dashboard"}
+              onClick={closeMenu}
+              className={({ isActive }) =>
+                [
+                  "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5",
+                  "text-sm font-medium transition-colors duration-150",
+                  isActive
+                    ? "bg-red-50 text-red-700"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                ].join(" ")
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    size={19}
+                    strokeWidth={isActive ? 2.2 : 1.8}
+                    className={
+                      isActive
+                        ? "shrink-0 text-red-600"
+                        : "shrink-0 text-slate-400 group-hover:text-slate-600"
+                    }
+                  />
+                  <span className="min-w-0 flex-1">{label}</span>
+                  {isActive && (
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-red-600" />
+                  )}
+                </>
+              )}
+            </NavLink>
+          ))}
 
         {isPlatformAdmin && (
           <NavLink
@@ -143,28 +154,28 @@ export default function AppLayout() {
                 <span className="flex-1">Administration</span>
               </>
             )}
-          </NavLink> )}
+          </NavLink>
+        )}
 
-          {user?.role === "job_manager" &&
-  user?.jobOfficePosition === "chairman" && (
-    <NavLink
-      to="/job-office/managers"
-      onClick={closeMenu}
-      className={({ isActive }) =>
-        [
-          "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5",
-          "text-sm font-medium transition-colors duration-150",
-          isActive
-            ? "bg-red-50 text-red-700"
-            : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
-        ].join(" ")
-      }
-    >
-      <ShieldCheck size={19} className="shrink-0 text-slate-400" />
-      <span className="flex-1">Job Office Managers</span>
-    </NavLink>
-  )}
-       
+        {user?.role === "job_manager" &&
+          user?.jobOfficePosition === "chairman" && (
+            <NavLink
+              to="/job-office/managers"
+              onClick={closeMenu}
+              className={({ isActive }) =>
+                [
+                  "group flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5",
+                  "text-sm font-medium transition-colors duration-150",
+                  isActive
+                    ? "bg-red-50 text-red-700"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                ].join(" ")
+              }
+            >
+              <ShieldCheck size={19} className="shrink-0 text-slate-400" />
+              <span className="flex-1">Job Office Managers</span>
+            </NavLink>
+          )}
       </>
     );
   }
@@ -178,7 +189,9 @@ export default function AppLayout() {
           <button
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
-            aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+            aria-label={
+              menuOpen ? "Close navigation menu" : "Open navigation menu"
+            }
             aria-expanded={menuOpen}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-600 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-red-500 lg:hidden"
           >
@@ -231,13 +244,13 @@ export default function AppLayout() {
 
           {/* User actions */}
           <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 md:ml-4">
-            <NavLink
+            {/* <NavLink
               to="/notifications"
               aria-label="Notifications"
               className="relative flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-slate-100 hover:text-red-600"
             >
               <Bell size={20} />
-            </NavLink>
+            </NavLink> */}
 
             <Link
               to="/profile"

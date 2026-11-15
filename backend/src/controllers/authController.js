@@ -159,8 +159,6 @@ export async function register(req, res) {
   });
 }
 
-
-
 export async function verifyEmail(req, res) {
   const token = req.query.token;
 

@@ -27,7 +27,7 @@ export default function AuthMessages({
         </div>
       )}
 
-      {success && (
+      {success && isRegister && (
         <div
           role="status"
           className="mb-5 rounded-xl border border-green-200 bg-green-50 px-4 py-4 text-sm leading-6 text-green-800"

@@ -34,6 +34,11 @@ export default function useAuthPage(mode = "login") {
   const [requiresVerification, setRequiresVerification] = useState(true);
 
   useEffect(() => {
+  setError("");
+  setSuccess("");
+}, [mode]);
+
+  useEffect(() => {
     if (!isRegister) return;
 
     let cancelled = false;

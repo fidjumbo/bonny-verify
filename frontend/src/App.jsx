@@ -88,9 +88,9 @@ export default function App() {
             <Route path="/admin/users" element={<AdminUsersPage />} />
             <Route path="/admin/chairman" element={<AdminChairmanPage />} />
             <Route
-  path="/admin/books/review"
-  element={<AdminBookReviewPage />}
-/>
+              path="/admin/books/review"
+              element={<AdminBookReviewPage />}
+            />
           </Route>
           <Route element={<JobOfficeRoute />}>
             <Route path="/job-office" element={<JobOfficeDashboard />} />

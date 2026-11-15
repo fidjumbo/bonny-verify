@@ -12,7 +12,7 @@ export const requireAuth = asyncHandler(async (req, res, next) => {
   try { payload = jwt.verify(token, env.JWT_ACCESS_SECRET); }
   catch { throw new HttpError(401, "Invalid or expired access token"); }
   const user = await User.findById(payload.sub).select(
-  "_id email firstName surname role jobOfficePosition status indigeneStatus compound"
+  "_id email firstName surname role jobOfficePosition status indigeneStatus compound  profilePictureUrl"
 );
   if (!user || user.status !== "active") throw new HttpError(401, "Account unavailable");
   req.user = user;
