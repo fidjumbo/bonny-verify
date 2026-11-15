@@ -112,30 +112,29 @@ export function AuthProvider({ children }) {
     }
   }, [refreshUser]);
 
-  const register = useCallback(async (payload) => {
-    try {
-      const response = await authApi.register(payload);
-      const data = unwrapData(response);
+const register = useCallback(async (payload) => {
+  try {
+    const response = await authApi.register(payload);
+    const data = unwrapData(response);
 
-      // Registration does not automatically log the user in.
-      return {
-        ok: true,
-        requiresVerification: true,
-        email: data?.email || payload.email,
-        message:
-          data?.message ||
-          "Account created successfully. Please check your email to verify your account."
-      };
-    } catch (error) {
-      return {
-        ok: false,
-        message: getErrorMessage(
-          error,
-          "Unable to create your account. Please try again."
-        )
-      };
-    }
-  }, []);
+    return {
+      ok: true,
+      requiresVerification: data?.requiresVerification ?? true,
+      email: data?.email || payload.email,
+      message:
+        data?.message ||
+        "Account created successfully."
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      message: getErrorMessage(
+        error,
+        "Unable to create your account. Please try again."
+      )
+    };
+  }
+}, []);
 
   const logout = useCallback(async () => {
   // Clear local authentication immediately.

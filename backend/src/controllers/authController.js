@@ -8,6 +8,9 @@ import { HttpError } from "../utils/httpError.js";
 import { sendVerificationEmail } from "../services/emailService.js";
 import { sendPasswordResetEmail } from "../services/emailService.js";
 
+const EMAIL_VERIFICATION_REQUIRED =
+  process.env.DISABLE_EMAIL_VERIFICATION_FOR_TESTING !== "true";
+
 
 const registerSchema = z.object({
   firstName: z.string().trim().min(1).max(80),
@@ -15,7 +18,7 @@ const registerSchema = z.object({
   surname: z.string().trim().min(1).max(80),
   email: z.string().trim().email().max(254),
   dateOfBirth: z.coerce.date(),
-  employmentStatus: z.enum(["employed", "not_employed"]),
+  employmentStatus: z.enum(["employed", "unemployed"]),
   password: z.string().min(10).max(128),
   indigeneStatus: z.enum([
     "indigene",
@@ -95,11 +98,13 @@ export async function register(req, res) {
 
   const passwordHash = await User.hashPassword(input.password);
 
-  const verificationToken = crypto.randomBytes(32).toString("hex");
-  const verificationTokenHash = crypto
-    .createHash("sha256")
-    .update(verificationToken)
-    .digest("hex");
+    const verificationToken = EMAIL_VERIFICATION_REQUIRED
+    ? crypto.randomBytes(32).toString("hex")
+    : null;
+
+  const verificationTokenHash = verificationToken
+    ? crypto.createHash("sha256").update(verificationToken).digest("hex")
+    : undefined;
 
   const user = await User.create({
     firstName: input.firstName,
@@ -114,38 +119,46 @@ export async function register(req, res) {
       input.indigeneStatus === "indigene"
         ? input.compound
         : null,
-    status: "pending",
-    emailVerifiedAt: null,
+
+    status: EMAIL_VERIFICATION_REQUIRED ? "pending" : "active",
+    emailVerifiedAt: EMAIL_VERIFICATION_REQUIRED ? null : new Date(),
+
     emailVerificationTokenHash: verificationTokenHash,
-    emailVerificationExpiresAt: new Date(Date.now() + 30 * 60 * 1000)
+    emailVerificationExpiresAt: EMAIL_VERIFICATION_REQUIRED
+      ? new Date(Date.now() + 30 * 60 * 1000)
+      : undefined
   });
 
-  try {
-    await sendVerificationEmail({
-      email: user.email,
-      firstName: user.firstName,
-      token: verificationToken
-    });
-  } catch (error) {
-    // Remove the pending account so the user can retry registration.
-    await User.deleteOne({ _id: user._id });
+  if (EMAIL_VERIFICATION_REQUIRED) {
+    try {
+      await sendVerificationEmail({
+        email: user.email,
+        firstName: user.firstName,
+        token: verificationToken
+      });
+    } catch (error) {
+      await User.deleteOne({ _id: user._id });
 
-    console.error("Registration email failed:", error.message);
+      console.error("Registration email failed:", error.message);
 
-    throw new HttpError(
-      502,
-      "We couldn't send your verification email. Please try again later."
-    );
+      throw new HttpError(
+        502,
+        "We couldn't send your verification email. Please try again later."
+      );
+    }
   }
 
   res.status(201).json({
     data: {
-      message: "Account created. Check your email to verify your address.",
+      message: EMAIL_VERIFICATION_REQUIRED
+        ? "Account created. Check your email to verify your address."
+        : "Account created successfully. You can now sign in.",
       email: user.email,
-      requiresVerification: true
+      requiresVerification: EMAIL_VERIFICATION_REQUIRED
     }
   });
 }
+
 
 
 export async function verifyEmail(req, res) {
@@ -417,6 +430,14 @@ const resetPasswordSchema = z.object({
 });
 
 export async function forgotPassword(req, res) {
+
+    if (!EMAIL_VERIFICATION_REQUIRED) {
+    throw new HttpError(
+      503,
+      "Password recovery is temporarily unavailable during testing."
+    );
+  }
+
   const input = forgotPasswordSchema.parse(req.body);
   const email = input.email.toLowerCase();
 
@@ -471,6 +492,14 @@ export async function forgotPassword(req, res) {
 }
 
 export async function resetPassword(req, res) {
+
+    if (!EMAIL_VERIFICATION_REQUIRED) {
+    throw new HttpError(
+      503,
+      "Password recovery is temporarily unavailable during testing."
+    );
+  }
+
   const input = resetPasswordSchema.parse(req.body);
 
   const tokenHash = crypto
