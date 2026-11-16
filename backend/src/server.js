@@ -6,7 +6,12 @@ import { connectDB, disconnectDB } from "./db/connect.js";
 let server;
 async function start() {
   await connectDB();
-  server = app.listen(env.PORT, () => logger.info({ port: env.PORT, env: env.NODE_ENV }, "Bonny Verify API listening"));
+  server = app.listen(env.PORT, () =>
+    logger.info(
+      { port: env.PORT, env: env.NODE_ENV },
+      "Bonny Verify API listening",
+    ),
+  );
 }
 async function shutdown(signal) {
   logger.info({ signal }, "Graceful shutdown started");
@@ -16,5 +21,12 @@ async function shutdown(signal) {
 }
 process.on("SIGTERM", () => shutdown("SIGTERM"));
 process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("unhandledRejection", (err) => { logger.error({ err }, "Unhandled rejection"); if (server) server.close(() => process.exit(1)); else process.exit(1); });
-start().catch((err) => { logger.fatal({ err }, "Server startup failed"); process.exit(1); });
+process.on("unhandledRejection", (err) => {
+  logger.error({ err }, "Unhandled rejection");
+  if (server) server.close(() => process.exit(1));
+  else process.exit(1);
+});
+start().catch((err) => {
+  logger.fatal({ err }, "Server startup failed");
+  process.exit(1);
+});

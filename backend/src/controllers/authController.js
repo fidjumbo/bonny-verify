@@ -305,7 +305,7 @@ function refreshCookieOptions() {
   return {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: env.NODE_ENV === "production" ? "none" : "lax",
     path: "/api/v1/auth",
     maxAge: refreshTokenExpiryMs()
   };
@@ -408,7 +408,7 @@ export async function logout(req, res) {
   res.clearCookie("bv_refresh", {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: env.NODE_ENV === "production" ? "none" : "lax",
     path: "/api/v1/auth"
   });
 
@@ -580,7 +580,7 @@ export async function changePassword(req, res) {
   res.clearCookie("bv_refresh", {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: env.NODE_ENV === "production" ? "none" : "lax",
     path: "/api/v1/auth",
   });
 
