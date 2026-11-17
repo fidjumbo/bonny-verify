@@ -66,7 +66,7 @@ export default function VerifyEmailPage() {
   }, [token]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-white px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-white p-2 py-10">
       <section className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm sm:p-8">
         <Link
           to="/"

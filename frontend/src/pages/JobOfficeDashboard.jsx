@@ -27,19 +27,17 @@ export default function JobOfficeDashboard() {
     handleEmploymentStatusChange,
     totalPages,
     availableJobTypes,
-lookupsQuery,
-jobType,
-handleJobTypeChange,
-indigeneOnly,
-handleIndigeneChange,
+    lookupsQuery,
+    jobType,
+    handleJobTypeChange,
+    indigeneOnly,
+    handleIndigeneChange,
   } = useJobOfficeDashboard();
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <div className="mx-auto p-2 w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
       <div>
-        <p className="text-sm font-semibold text-red-600">
-          Bonny Verify
-        </p>
+        <p className="text-sm font-semibold text-red-600">Bonny Verify</p>
 
         <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
           Job Office
@@ -98,19 +96,19 @@ handleIndigeneChange,
             handleSearchChange={handleSearchChange}
             setPage={setPage}
             handleEmploymentStatusChange={handleEmploymentStatusChange}
-             availableJobTypes={availableJobTypes}
-  lookupsQuery={lookupsQuery}
-  jobType={jobType}
-  handleJobTypeChange={handleJobTypeChange}
-  indigeneOnly={indigeneOnly}
-  handleIndigeneChange={handleIndigeneChange}
+            availableJobTypes={availableJobTypes}
+            lookupsQuery={lookupsQuery}
+            jobType={jobType}
+            handleJobTypeChange={handleJobTypeChange}
+            indigeneOnly={indigeneOnly}
+            handleIndigeneChange={handleIndigeneChange}
           />
-             ) : activeSection === "create-job" ? (
+        ) : activeSection === "create-job" ? (
           <CreateJobSection />
-          ) : activeSection === "applications" ? (
-              <JobOfficeApplicationsSection />
-              ) : activeSection === "complaints" ? (
-                 <JobOfficeComplaintsSection />
+        ) : activeSection === "applications" ? (
+          <JobOfficeApplicationsSection />
+        ) : activeSection === "complaints" ? (
+          <JobOfficeComplaintsSection />
         ) : (
           <JobOfficePlaceholder
             sectionLabel={

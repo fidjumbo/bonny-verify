@@ -90,7 +90,7 @@ export default function MyApplicationsPage() {
   const applications = query.data || [];
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 pb-10">
+    <div className="mx-auto w-full p-2 max-w-7xl space-y-6 pb-10">
       <Link
         to="/jobs"
         className="inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-red-600"

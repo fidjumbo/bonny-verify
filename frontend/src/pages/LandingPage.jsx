@@ -38,7 +38,7 @@ const outlineButton =
 
 export default function LandingPage() {
   return (
-    <div className="w-full min-w-0 max-w-full overflow-x-clip bg-white text-[#182230]">
+    <div className="w-full min-w-0 p-2 max-w-full overflow-x-clip bg-white text-[#182230]">
       {/* Header */}
       <header className="mx-auto flex h-[75px] w-full max-w-[1160px] min-w-0 items-center justify-between gap-3 px-[15px] min-[481px]:px-[18px] min-[801px]:h-[90px] min-[801px]:px-6">
         <Link

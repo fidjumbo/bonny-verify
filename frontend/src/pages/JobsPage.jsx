@@ -41,7 +41,7 @@ export default function JobsPage() {
   const pagination = unwrapData(data) || {};
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full p-2 max-w-7xl space-y-6 py-6 sm:px-6 lg:px-8">
       <PageHeader
         eyebrow="WORK & CAREER"
         title="Find your next opportunity"

@@ -68,9 +68,7 @@ function ProfileSection({ icon: Icon, title, children }) {
           <Icon size={20} />
         </span>
 
-        <h2 className="text-lg font-semibold text-gray-900">
-          {title}
-        </h2>
+        <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
       </div>
 
       {children}
@@ -102,14 +100,9 @@ function CvViewer({ cvUrl }) {
   if (!cvUrl) {
     return (
       <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-8 text-center">
-        <FileText
-          size={32}
-          className="mx-auto text-gray-400"
-        />
+        <FileText size={32} className="mx-auto text-gray-400" />
 
-        <p className="mt-3 font-medium text-gray-800">
-          No CV uploaded yet
-        </p>
+        <p className="mt-3 font-medium text-gray-800">No CV uploaded yet</p>
 
         <p className="mt-1 text-sm text-gray-500">
           Your CV will appear here when you upload it.
@@ -160,16 +153,14 @@ function CvViewer({ cvUrl }) {
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-gray-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-gray-50 p-2 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
           <FileText size={22} />
         </span>
 
         <div>
-          <p className="font-medium text-gray-900">
-            Curriculum vitae
-          </p>
+          <p className="font-medium text-gray-900">Curriculum vitae</p>
 
           <p className="mt-1 text-sm text-gray-500">
             Inline preview is unavailable for this file type.
@@ -195,9 +186,9 @@ export default function ProfilePage() {
   const { user } = useAuth();
 
   const query = useQuery({
-  queryKey: ["profile", id || "me"],
-  queryFn: () => (id ? userApi.profileById(id) : userApi.profile()),
-});
+    queryKey: ["profile", id || "me"],
+    queryFn: () => (id ? userApi.profileById(id) : userApi.profile()),
+  });
 
   const response = unwrapData(query.data);
   const profile = response?.user || response || user;
@@ -216,35 +207,23 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <Notice type="error">
-        Your profile information is unavailable.
-      </Notice>
+      <Notice type="error">Your profile information is unavailable.</Notice>
     );
   }
 
   const fullName = getFullName(profile);
 
-  const jobTypes = (profile.jobTypes || [])
-    .map(getJobTypeName)
-    .filter(Boolean);
+  const jobTypes = (profile.jobTypes || []).map(getJobTypeName).filter(Boolean);
 
-  const qualifications =
-  profile.employmentProfile?.qualifications || [];
+  const qualifications = profile.employmentProfile?.qualifications || [];
 
-  const cvUrl =
-    profile.employmentProfile?.cvUrl ||
-    profile.cvUrl ||
-    "";
+  const cvUrl = profile.employmentProfile?.cvUrl || profile.cvUrl || "";
 
   const profilePicture =
-    profile.profilePictureUrl ||
-    profile.profilePicture ||
-    profile.avatar ||
-    "";
+    profile.profilePictureUrl || profile.profilePicture || profile.avatar || "";
 
   const employmentStatus =
-    profile.employmentStatus ||
-    profile.employmentProfile?.employmentStatus;
+    profile.employmentStatus || profile.employmentProfile?.employmentStatus;
 
   const compound =
     typeof profile.compound === "object"
@@ -270,10 +249,7 @@ export default function ProfilePage() {
                 className="h-full w-full object-cover"
               />
             ) : (
-              <UserRound
-                size={42}
-                className="text-gray-400"
-              />
+              <UserRound size={42} className="text-gray-400" />
             )}
           </div>
 
@@ -308,41 +284,20 @@ export default function ProfilePage() {
       </section>
 
       {/* Personal information */}
-      <ProfileSection
-        icon={UserRound}
-        title="Personal information"
-      >
+      <ProfileSection icon={UserRound} title="Personal information">
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-          <Detail
-            label="Full name"
-            value={fullName}
-            icon={UserRound}
-          />
+          <Detail label="Full name" value={fullName} icon={UserRound} />
 
-          <Detail
-            label="Email address"
-            value={profile.email}
-            icon={Mail}
-          />
+          <Detail label="Email address" value={profile.email} icon={Mail} />
 
-          <Detail
-            label="Phone number"
-            value={profile.phone}
-            icon={Phone}
-          />
+          <Detail label="Phone number" value={profile.phone} icon={Phone} />
 
-          <Detail
-            label="Family / compound"
-            value={compound}
-            icon={MapPin}
-          />
+          <Detail label="Family / compound" value={compound} icon={MapPin} />
         </div>
 
         {profile.bio && (
           <div className="mt-6 border-t border-gray-100 pt-5">
-            <p className="text-sm font-medium text-gray-500">
-              About me
-            </p>
+            <p className="text-sm font-medium text-gray-500">About me</p>
 
             <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-7 text-gray-700">
               {profile.bio}
@@ -387,56 +342,52 @@ export default function ProfilePage() {
           </div>
         </div>
       </ProfileSection>
-      
-{/* Certifications / Qualifications */}
-<ProfileSection
-  icon={GraduationCap}
-  title="Certifications / Qualifications"
->
-  {qualifications.length > 0 ? (
-    <div className="divide-y divide-gray-100">
-      {qualifications.map((qualification, index) => (
-        <div
-          key={qualification._id || index}
-          className="flex items-start gap-3 py-4 first:pt-0 last:pb-0"
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
-            <GraduationCap size={20} />
-          </span>
 
-          <div className="min-w-0 flex-1">
-            <p className="break-words font-semibold text-gray-900">
-              {qualification.fieldOfStudy || "Qualification"}
-            </p>
+      {/* Certifications / Qualifications */}
+      <ProfileSection
+        icon={GraduationCap}
+        title="Certifications / Qualifications"
+      >
+        {qualifications.length > 0 ? (
+          <div className="divide-y divide-gray-100">
+            {qualifications.map((qualification, index) => (
+              <div
+                key={qualification._id || index}
+                className="flex items-start gap-3 py-4 first:pt-0 last:pb-0"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                  <GraduationCap size={20} />
+                </span>
 
-            {qualification.institution && (
-              <p className="mt-1 break-words text-sm text-gray-500">
-                {qualification.institution}
-              </p>
-            )}
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-semibold text-gray-900">
+                    {qualification.fieldOfStudy || "Qualification"}
+                  </p>
 
-            {qualification.year && (
-              <p className="mt-1 text-sm text-gray-500">
-                {qualification.year}
-              </p>
-            )}
+                  {qualification.institution && (
+                    <p className="mt-1 break-words text-sm text-gray-500">
+                      {qualification.institution}
+                    </p>
+                  )}
+
+                  {qualification.year && (
+                    <p className="mt-1 text-sm text-gray-500">
+                      {qualification.year}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
-      ))}
-    </div>
-  ) : (
-    <p className="text-sm leading-6 text-gray-500">
-      No qualifications or certifications have been added yet.
-    </p>
-  )}
-</ProfileSection>
-
+        ) : (
+          <p className="text-sm leading-6 text-gray-500">
+            No qualifications or certifications have been added yet.
+          </p>
+        )}
+      </ProfileSection>
 
       {/* CV viewer */}
-      <ProfileSection
-        icon={FileText}
-        title="Curriculum vitae (CV)"
-      >
+      <ProfileSection icon={FileText} title="Curriculum vitae (CV)">
         <CvViewer cvUrl={cvUrl} />
       </ProfileSection>
     </div>

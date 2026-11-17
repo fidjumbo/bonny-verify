@@ -64,7 +64,7 @@ export default function JobDetailPage() {
     : [];
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 pb-10">
+    <div className="mx-auto w-full max-w-7xl p-2 space-y-6 pb-10">
       {/* Back navigation */}
       <Link
         to="/jobs"

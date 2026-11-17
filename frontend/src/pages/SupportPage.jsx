@@ -93,7 +93,7 @@ export default function SupportPage() {
   }
 
   return (
-    <div className="page-stack">
+    <div className="page-stack p-2">
       <PageHeader
         eyebrow="HELP CENTRE"
         title="Help & Support"

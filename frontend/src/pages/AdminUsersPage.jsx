@@ -36,7 +36,7 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <div className="page-stack">
+    <div className="page-stack p-2">
       <PageHeader
         eyebrow="ADMINISTRATION"
         title="User Management"

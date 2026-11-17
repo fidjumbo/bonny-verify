@@ -57,7 +57,7 @@ export default function DashboardPage() {
     hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
 
   return (
-    <main className="mx-auto min-w-0 w-full max-w-7xl space-y-7 overflow-x-clip px-3 py-5 sm:space-y-9 sm:px-6 sm:py-8 lg:px-8">
+    <main className="mx-auto p-2 min-w-0 w-full max-w-7xl space-y-7 overflow-x-clip px-3 py-5 sm:space-y-9 sm:px-6 sm:py-8 lg:px-8">
       {/* Welcome heading */}
       <header className="flex items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
@@ -157,15 +157,7 @@ export default function DashboardPage() {
 
         <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
           {shortcuts.map(
-            ({
-              to,
-              icon: Icon,
-              title,
-              text,
-              label,
-              iconStyle,
-              accent,
-            }) => (
+            ({ to, icon: Icon, title, text, label, iconStyle, accent }) => (
               <Link
                 to={to}
                 key={to}
@@ -200,7 +192,7 @@ export default function DashboardPage() {
                   <ArrowRight size={16} className="shrink-0" />
                 </span>
               </Link>
-            )
+            ),
           )}
         </div>
       </section>

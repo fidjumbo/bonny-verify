@@ -82,7 +82,7 @@ export default function AdminChairmanPage() {
   }
 
   return (
-    <div className="page-stack space-y-6">
+    <div className="page-stack space-y-6 p-2">
       <PageHeader
         eyebrow="ADMINISTRATION"
         title="Chairman Account"

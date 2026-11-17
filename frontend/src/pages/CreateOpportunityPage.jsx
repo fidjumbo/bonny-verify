@@ -24,7 +24,7 @@ export default function CreateOpportunityPage() {
   } = useCreateOpportunity();
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 pb-10">
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-10 p-2">
       <OpportunityPageHeader />
 
       {error && <Notice type="error">{error}</Notice>}

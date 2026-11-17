@@ -21,7 +21,7 @@ export default function ComplaintsPage() {
   } = useComplaints();
 
   return (
-    <div className="min-h-full space-y-6 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-full space-y-6 p-2 sm:p-6 lg:p-8">
       {/* Page heading */}
       <ComplaintPageHeader onOpenForm={handleOpenForm} />
 

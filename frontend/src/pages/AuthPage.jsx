@@ -34,7 +34,7 @@ export default function AuthPage({ mode = "login" }) {
   }
 
   return (
-    <main className="min-h-screen bg-white text-slate-900">
+    <main className="min-h-screen bg-white text-slate-900 p-2">
       <AuthBrandHeader />
 
       <div className="mx-auto grid min-h-[calc(100vh-85px)] w-full max-w-7xl grid-cols-1 lg:grid-cols-2">

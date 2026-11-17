@@ -78,7 +78,7 @@ export default function AdminBookReviewPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 pb-12">
+    <div className="mx-auto w-full max-w-6xl space-y-6 pb-12 p-2">
       <Link
         to="/admin"
         className="text-sm font-medium text-gray-500 hover:text-red-600"

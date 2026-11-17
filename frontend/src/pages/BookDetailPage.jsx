@@ -75,7 +75,7 @@ export default function BookDetailPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 pb-12">
+    <div className="mx-auto w-full max-w-4xl space-y-6 pb-12 p-2">
 
       <Link
         to="/books"

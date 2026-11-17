@@ -88,7 +88,7 @@ export default function AdminSupportPage() {
   }
 
   return (
-    <div className="page-stack">
+    <div className="page-stack p-2">
       <PageHeader
         eyebrow="ADMINISTRATION"
         title="Help & Support"
