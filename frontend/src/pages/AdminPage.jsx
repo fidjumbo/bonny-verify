@@ -24,7 +24,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="space-y-6 pb-8">
+    <div className="space-y-6 pb-8 p-2">
       <PageHeader
         eyebrow="RESTRICTED AREA"
         title="Administration"

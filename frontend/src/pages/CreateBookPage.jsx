@@ -48,7 +48,7 @@ export default function CreateBookPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 pb-12">
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-12 p-2">
       <Link
         to="/books"
         className="inline-flex items-center gap-2 text-sm font-medium text-gray-500 transition hover:text-red-600"
