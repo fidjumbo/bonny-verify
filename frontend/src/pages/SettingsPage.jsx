@@ -138,7 +138,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="page-stack">
+    <div className="page-stack p-2">
       <PageHeader
         eyebrow="ACCOUNT PREFERENCES"
         title="Settings"

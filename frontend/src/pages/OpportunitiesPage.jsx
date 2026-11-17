@@ -96,7 +96,7 @@ export default function OpportunitiesPage() {
   const items = getOpportunityItems(query.data);
 
   return (
-    <div className="w-full space-y-6 pb-8">
+    <div className="w-full space-y-6 pb-8 p-2">
       <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
         <PageHeader
           eyebrow="COMMUNITY SUPPORT"

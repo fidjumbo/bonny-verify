@@ -31,7 +31,7 @@ export default function BooksPage() {
     : body?.items || body?.books || body?.results || [];
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-7 pb-12">
+    <div className="mx-auto w-full max-w-7xl space-y-7 pb-12 p-2">
 
       {/* Header */}
       <header className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
